@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النظام المحاسبي المدمج - محل وليد العيسي (بنظر صدام)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- html2pdf.js لتصدير ملفات PDF مستقلة مباشرة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* تنسيقات الطباعة وتصدير PDF الاحترافية */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                font-size: 11px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            #tab-report {
+                display: block !important;
+            }
+            #tab-withdrawals, #tab-expenses {
+                display: none !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 5px 8px !important;
+            }
+            thead th {
+                background-color: #e2e8f0 !important;
+                color: #0f172a !important;
+            }
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        /* تحسين شكل شريط التمرير للجداول على الجوال */
+        .table-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- شريط التنقل العلوي -->
+    <header class="bg-slate-900 text-white shadow-lg no-print sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-md shrink-0">
+                    <i class="fa-solid fa-solar-panel text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold leading-tight" id="headerAccountTitle">محل وليد العيسي</h1>
+                    <p class="text-xs text-slate-300">النظام المدمج لتقييد المسحوبات وأوجه الصرف وكشوفات الحساب واعتماد مالكي البئر</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- مؤشر الحفظ التلقائي -->
+                <div id="autoSaveIndicator" class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs text-emerald-400 font-semibold whitespace-nowrap">
+                    <i class="fa-solid fa-circle-check" id="autoSaveIcon"></i>
+                    <span id="autoSaveText">تم الحفظ تلقائياً</span>
+                </div>
+
+                <!-- زر واتساب سريع -->
+                <button onclick="openWhatsAppModal()" class="text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg transition flex items-center gap-1.5 font-bold shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    <span class="hidden sm:inline">إرسال واتساب</span>
+                </button>
+
+                <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <label for="currencySelect" class="text-xs text-slate-300 whitespace-nowrap">عملة الملخص:</label>
+                    <select id="currencySelect" class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer">
+                        <option value="ريال" class="text-slate-900">ريال يمني (ريال)</option>
+                        <option value="ر.ي" class="text-slate-900">ر.ي</option>
+                        <option value="ر.س" class="text-slate-900">ريال سعودي (ر.س)</option>
+                        <option value="$" class="text-slate-900">دولار ($)</option>
+                    </select>
+                </div>
+                <button onclick="openConfirmModal('deleteDemo')" id="clearDemoBtn" class="hidden text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg transition flex items-center gap-1.5 font-medium">
+                    <i class="fa-solid fa-broom"></i>
+                    <span class="hidden sm:inline">مسح البيانات التجريبية</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط اختيار وإدارة الحسابات المتعددة -->
+        <div class="bg-slate-800/95 border-t border-slate-700/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+                    <span class="text-xs text-slate-300 font-semibold whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open text-emerald-400"></i>
+                        الحساب النشط:
+                    </span>
+                    <select id="activeAccountSelect" onchange="switchActiveAccount(this.value)" class="flex-1 sm:flex-none sm:min-w-[220px] bg-slate-900 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg border border-slate-600 focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"></select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openAccountModal('add')" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>حساب جديد</span>
+                    </button>
+                    <button onclick="openAccountModal('manage')" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 border border-slate-600">
+                        <i class="fa-solid fa-gears"></i>
+                        <span>إدارة الحسابات</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+        <!-- لوحة الملخص المالي (4 بطاقات) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 no-print">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-slate-800 flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500 mb-1" id="cardWithdrawalsLabel">إجمالي المسحوب (لصالح الحساب)</p>
+                    <h2 class="text-2xl font-extrabold text-slate-900" id="cardTotalWithdrawals">0</h2>
+                    <span class="text-xs text-slate-400 currency-label">ريال</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-hand-holding-dollar text-xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-emerald-600 flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500 mb-1">مشتروات المنظومة / البئر</p>
+                    <h2 class="text-2xl font-extrabold text-emerald-700" id="cardTotalWell">0</h2>
+                    <span class="text-xs text-slate-400 currency-label">ريال</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-solar-panel text-xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-amber-500 flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500 mb-1">مواصلات ومصاريف شخصية</p>
+                    <h2 class="text-2xl font-extrabold text-amber-600" id="cardTotalPersonal">0</h2>
+                    <span class="text-xs text-slate-400 currency-label">ريال</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-car-side text-xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-r-4 border-r-blue-600 flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500 mb-1">صافي الرصيد المتبقي</p>
+                    <h2 class="text-2xl font-extrabold text-blue-700" id="cardRemaining">0</h2>
+                    <span class="text-xs text-slate-400 currency-label">ريال</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-wallet text-xl"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- شريط التبويبات -->
+        <nav class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-1.5 mb-6 no-print">
+            <button onclick="switchTab('withdrawals')" id="btn-tab-withdrawals" class="tab-btn flex-1 py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-900 text-white shadow">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                <span>1. تقييد سحب جديد</span>
+            </button>
+            <button onclick="switchTab('expenses')" id="btn-tab-expenses" class="tab-btn flex-1 py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-receipt"></i>
+                <span>2. تقييد المصروفات</span>
+            </button>
+            <button onclick="switchTab('report')" id="btn-tab-report" class="tab-btn flex-1 py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span>3. كشف الحساب وتصدير PDF</span>
+            </button>
+        </nav>
+
+        <!-- ==================== التبويب الأول: تقييد السحوبات ==================== -->
+        <section id="tab-withdrawals" class="space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-slate-800"></i>
+                        <span id="withdrawalFormTitle">تقييد سحب مبلغ جديد</span>
+                    </h2>
+                    <button type="button" onclick="resetWithdrawalForm()" id="cancelWithdrawalEdit" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
+                        إلغاء التعديل
+                    </button>
+                </div>
+                <form id="withdrawalForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <input type="hidden" id="withdrawalId">
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">المبلغ المسحوب <span class="text-red-500">*</span></label>
+                        <input type="number" id="wAmount" step="any" min="0.01" required placeholder="أدخل المبلغ..." class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">العملة <span class="text-red-500">*</span></label>
+                        <select id="wCurrency" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none bg-white">
+                            <option value="ريال">ريال يمني (ريال)</option>
+                            <option value="ر.ي">ر.ي</option>
+                            <option value="ر.س">ريال سعودي (ر.س)</option>
+                            <option value="$">دولار ($)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">التاريخ <span class="text-red-500">*</span></label>
+                        <input type="date" id="wDate" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">الشخص الموجود في المحل (المسلّم) <span class="text-red-500">*</span></label>
+                        <input type="text" id="wGiver" required placeholder="مثال: وليد العيسي أو خالد" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">اسم المستلم للمبلغ <span class="text-red-500">*</span></label>
+                        <input type="text" id="wReceiver" required value="صدام" placeholder="اسم الشخص الذي استلم المبلغ" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">البيان / رقم السند</label>
+                        <input type="text" id="wNotes" placeholder="مثال: نقداً / حوالة / سند 101" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+                    </div>
+
+                    <div class="md:col-span-2 lg:col-span-3 flex items-center justify-between pt-2">
+                        <p class="text-xs text-slate-500">
+                            <i class="fa-solid fa-circle-info ml-1 text-blue-500"></i>
+                            يتم احتساب هذا المبلغ تلقائياً كدين/استحقاق لصالح <strong class="text-slate-800 active-owner-label">الحساب النشط</strong>.
+                        </p>
+                        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-2.5 rounded-xl shadow transition flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span id="withdrawalSubmitText">حفظ السحب</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list text-slate-600"></i>
+                        <span>سجل المبالغ المسحوبة من <span class="active-account-label">الحساب النشط</span></span>
+                    </h3>
+                    <span class="text-xs bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full" id="withdrawalsCountBadge">0 عمليات</span>
+                </div>
+                <div class="overflow-x-auto table-scroll">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3 whitespace-nowrap">#</th>
+                                <th class="px-4 py-3 whitespace-nowrap">التاريخ</th>
+                                <th class="px-4 py-3 whitespace-nowrap">المبلغ</th>
+                                <th class="px-4 py-3 whitespace-nowrap">العملة</th>
+                                <th class="px-4 py-3 whitespace-nowrap">المسلّم (في المحل)</th>
+                                <th class="px-4 py-3 whitespace-nowrap">المستلم</th>
+                                <th class="px-4 py-3">البيان / السند</th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawalsTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== التبويب الثاني: تقييد المصروفات ==================== -->
+        <section id="tab-expenses" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-file-circle-plus text-emerald-600"></i>
+                        <span id="expenseFormTitle">تقييد مصروف جديد (أوجه الصرف)</span>
+                    </h2>
+                    <button type="button" onclick="resetExpenseForm()" id="cancelExpenseEdit" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-semibold">
+                        إلغاء التعديل
+                    </button>
+                </div>
+                <form id="expenseForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <input type="hidden" id="expenseId">
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">المبلغ المصروف <span class="text-red-500">*</span></label>
+                        <input type="number" id="eAmount" step="any" min="0.01" required placeholder="أدخل المبلغ المصروف..." class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">العملة <span class="text-red-500">*</span></label>
+                        <select id="eCurrency" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                            <option value="ريال">ريال يمني (ريال)</option>
+                            <option value="ر.ي">ر.ي</option>
+                            <option value="ر.س">ريال سعودي (ر.س)</option>
+                            <option value="$">دولار ($)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">التاريخ <span class="text-red-500">*</span></label>
+                        <input type="date" id="eDate" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">تصنيف المصروف <span class="text-red-500">*</span></label>
+                        <select id="eCategory" required class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-white">
+                            <option value="well">💧 مشتروات المنظومة / البئر</option>
+                            <option value="personal">🚗 مواصلات ومصاريف شخصية</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">البيان / التفاصيل الكاملة للصرف <span class="text-red-500">*</span></label>
+                        <input type="text" id="eDescription" required placeholder="اشرح بالتفصيل فيما صُرف المبلغ..." class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">رقم السند / ملاحظات إضافية</label>
+                        <input type="text" id="eNotes" placeholder="رقم الفاتورة أو اسم البائع" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none">
+                    </div>
+
+                    <div class="md:col-span-2 lg:col-span-3 flex items-center justify-end pt-2">
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl shadow transition flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span id="expenseSubmitText">حفظ المصروف</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-emerald-600"></i>
+                        سجل أوجه الصرف والمصروفات
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="setExpenseFilter('all')" id="expFilter-all" class="exp-filter-btn text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-900 text-white transition">الكل</button>
+                        <button onclick="setExpenseFilter('well')" id="expFilter-well" class="exp-filter-btn text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition">المنظومة والبئر</button>
+                        <button onclick="setExpenseFilter('personal')" id="expFilter-personal" class="exp-filter-btn text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition">الشخصية والمواصلات</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto table-scroll">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3 whitespace-nowrap">#</th>
+                                <th class="px-4 py-3 whitespace-nowrap">التاريخ</th>
+                                <th class="px-4 py-3 whitespace-nowrap">المبلغ</th>
+                                <th class="px-4 py-3 whitespace-nowrap">العملة</th>
+                                <th class="px-4 py-3 whitespace-nowrap">التصنيف</th>
+                                <th class="px-4 py-3">التفاصيل والبيان</th>
+                                <th class="px-4 py-3">السند / ملاحظات</th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== التبويب الثالث: كشف الحساب التفصيلي ==================== -->
+        <section id="tab-report" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 no-print space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">من تاريخ:</label>
+                            <input type="date" id="reportFromDate" onchange="renderReport()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">إلى تاريخ:</label>
+                            <input type="date" id="reportToDate" onchange="renderReport()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">نمط العرض والمعاينة:</label>
+                            <select id="reportSectionFilter" onchange="renderReport()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-slate-800 outline-none bg-white">
+                                <option value="all">عرض الكل (شامل)</option>
+                                <option value="withdrawals">المسحوبات فقط</option>
+                                <option value="well">مشتروات المنظومة والبئر فقط</option>
+                                <option value="personal">المصاريف الشخصية فقط</option>
+                                <option value="well_approved">المنظومة (اعتماد مالكي البئر)</option>
+                                <option value="personal_approved">الشخصية (محتسبة ضمن المنظومة + اعتماد)</option>
+                                <option value="waleed_saddam">كشف مستقل (وليد العيسي وصدام)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="resetReportFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-xl text-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>إعادة ضبط</span>
+                        </button>
+                        <button onclick="exportBackupJSON()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2.5 rounded-xl text-sm transition flex items-center gap-1.5 shadow-sm" title="تصدير نسخة احتياطية لجميع الحسابات">
+                            <i class="fa-solid fa-download"></i>
+                            <span>نسخ احتياطي</span>
+                        </button>
+                        <label class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2.5 rounded-xl text-sm transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="استيراد نسخة احتياطية JSON">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>استيراد JSON</span>
+                            <input type="file" id="importJsonInput" accept="application/json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                        <button onclick="openWhatsAppModal()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2 shadow">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span>واتساب</span>
+                        </button>
+                        <button onclick="openExportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span>تصدير ذكي (PDF)</span>
+                        </button>
+                        <button onclick="printReportPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2 shadow">
+                            <i class="fa-solid fa-print"></i>
+                            <span>طباعة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- لوحة اختيار وتحرير أسماء مالكي البئر (تظهر تلقائياً في أوضاع الاعتماد) -->
+                <div id="wellOwnersEditor" class="hidden pt-3 border-t border-emerald-100 bg-emerald-50/70 p-3.5 rounded-xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-pen text-emerald-700"></i>
+                            <span>اختيار وتحرير أسماء مالكي البئر للمصادقة قبل الطباعة أو التصدير (تُحفظ تلقائياً):</span>
+                        </p>
+                        <button type="button" onclick="resetWellOwnersToDefault()" class="text-[11px] bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg font-bold transition">
+                            استعادة الافتراضي
+                        </button>
+                    </div>
+                    <div id="reportOwnersSlotsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- لوحة سريعة لتصدير كل كشف حساب بشكل مستقل -->
+            <div class="bg-gradient-to-l from-slate-900 to-slate-800 rounded-2xl p-4 sm:p-5 text-white shadow-md no-print">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                            تصدير سريع لكشوفات الحساب المستقلة (PDF)
+                        </h3>
+                        <p class="text-xs text-slate-300 mt-0.5">يجمع النظام بين الكشوفات الأساسية وكشوفات اعتماد مالكي البئر مع إمكانية اختيار وتحرير أسماء الملاك عند التصدير.</p>
+                    </div>
+                    <button onclick="openExportModal()" class="text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 px-3 py-1.5 rounded-lg font-semibold transition flex items-center gap-1.5 self-start sm:self-auto">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>تخصيص والتصدير المتعدد</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <button onclick="exportSinglePDF('all')" class="bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/30 rounded-xl p-3 text-right transition flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf text-white text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">كشف الحساب الشامل</div>
+                            <div class="text-[11px] text-blue-100">الكل في ملف واحد</div>
+                        </div>
+                    </button>
+                    <button onclick="exportSinglePDF('withdrawals')" class="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl p-3 text-right transition flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-slate-700 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-hand-holding-dollar text-white text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">1- كشف المسحوبات فقط</div>
+                            <div class="text-[11px] text-slate-300 truncate">لصالح <span class="active-owner-label">الحساب النشط</span></div>
+                        </div>
+                    </button>
+                    <button onclick="exportSinglePDF('well')" class="bg-teal-600/30 hover:bg-teal-600/50 border border-teal-400/30 rounded-xl p-3 text-right transition flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-teal-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-solar-panel text-white text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">2- كشف المنظومة / البئر</div>
+                            <div class="text-[11px] text-teal-100">توقيع صدام والمحل</div>
+                        </div>
+                    </button>
+
+                    <div class="relative" id="personal-export-wrapper">
+                        <button type="button" onclick="togglePersonalExportMenu(event)" class="w-full h-full bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/30 rounded-xl p-3 text-right transition flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-car-side text-white text-sm"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold truncate">3- كشف المصاريف الشخصية</div>
+                                    <div class="text-[11px] text-amber-100">اختر صيغة التصدير</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-xs text-amber-100 shrink-0"></i>
+                        </button>
+                        <div id="personal-export-menu" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-40 text-right">
+                            <button type="button" onclick="selectPersonalExportOption('personal')" class="w-full text-right px-3 py-2.5 rounded-lg hover:bg-amber-50 text-slate-800 text-xs font-bold flex items-start gap-2 transition">
+                                <i class="fa-solid fa-file-lines text-amber-600 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <span class="block text-slate-900">الخيار الأول: كما هو الآن</span>
+                                    <span class="block text-[10px] text-slate-500 font-normal">مخصومة من المسحوبات (توقيع صدام والمحل)</span>
+                                </div>
+                            </button>
+                            <button type="button" onclick="selectPersonalExportOption('personal_approved')" class="w-full text-right px-3 py-2.5 rounded-lg hover:bg-emerald-50 text-slate-800 text-xs font-bold flex items-start gap-2 transition mt-1">
+                                <i class="fa-solid fa-file-signature text-emerald-700 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <span class="block text-emerald-900">الخيار الثاني: محتسبة ضمن المنظومة</span>
+                                    <span class="block text-[10px] text-slate-500 font-normal">مع مصادقة وتوقيع مالكي البئر</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="exportSinglePDF('well_approved')" class="bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/30 rounded-xl p-3 text-right transition flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-signature text-white text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">4- المنظومة (اعتماد مالكي البئر)</div>
+                            <div class="text-[11px] text-emerald-100">توقيع صدام ومالكي البئر</div>
+                        </div>
+                    </button>
+
+                    <button onclick="exportSinglePDF('waleed_saddam')" class="bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/30 rounded-xl p-3 text-right transition flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-handshake text-white text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">5- كشف مستقل (وليد وصدام)</div>
+                            <div class="text-[11px] text-indigo-100">بيان شامل ومستقل للرصيد</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ورقة كشف الحساب الرسمية الجاهزة للطباعة -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 print-shadow-none">
+                <div class="text-center border-b-2 border-slate-800 pb-4 mb-6">
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" id="reportHeaderTitle">كشف حساب تفصيلي - مسحوبات ومصروفات <span class="active-account-label">الحساب النشط</span></h2>
+                    <p class="text-xs sm:text-sm font-bold text-teal-800 mt-1" id="reportHeaderSubtitle"></p>
+                    <div class="flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs sm:text-sm text-slate-600 mt-2">
+                        <span><strong>تاريخ استخراج الكشف:</strong> <span id="reportGeneratedDate"></span></span>
+                        <span id="reportPeriodLabel"><strong>الفترة:</strong> جميع السجلات</span>
+                        <span><strong>العملة:</strong> <span class="currency-label">ريال</span></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 print-break-inside-avoid" id="repSummaryGrid">
+                    <div class="p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-300 text-center" id="repCardWithdrawals">
+                        <p class="text-xs font-bold text-slate-600">إجمالي المستحق لـ <span class="active-owner-label">الحساب النشط</span></p>
+                        <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1" id="repSumWithdrawals">0</p>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-center" id="repCardWell">
+                        <p class="text-xs font-bold text-emerald-800">إجمالي مشتروات البئر والمنظومة</p>
+                        <p class="text-lg sm:text-xl font-extrabold text-emerald-800 mt-1" id="repSumWell">0</p>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-xl bg-amber-50 border border-amber-300 text-center" id="repCardPersonal">
+                        <p class="text-xs font-bold text-amber-800">إجمالي المصاريف الشخصية</p>
+                        <p class="text-lg sm:text-xl font-extrabold text-amber-800 mt-1" id="repSumPersonal">0</p>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-xl bg-blue-50 border border-blue-300 text-center" id="repCardRemaining">
+                        <p class="text-xs font-bold text-blue-800">صافي الرصيد المتبقي</p>
+                        <p class="text-lg sm:text-xl font-extrabold text-blue-800 mt-1" id="repSumRemaining">0</p>
+                    </div>
+                </div>
+
+                <div id="reportSectionWithdrawals" class="mb-8 print-break-inside-avoid">
+                    <h3 class="text-base font-extrabold text-slate-900 mb-3 flex items-center gap-2 border-r-4 border-slate-800 pr-2">
+                        1. جدول المبالغ المسحوبة من <span class="active-account-label">الحساب النشط</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-right border border-slate-300">
+                            <thead class="bg-slate-100 text-slate-800 text-xs font-bold">
+                                <tr>
+                                    <th class="border border-slate-300 px-3 py-2">#</th>
+                                    <th class="border border-slate-300 px-3 py-2">التاريخ</th>
+                                    <th class="border border-slate-300 px-3 py-2">المسلّم في المحل</th>
+                                    <th class="border border-slate-300 px-3 py-2">المستلم</th>
+                                    <th class="border border-slate-300 px-3 py-2">العملة</th>
+                                    <th class="border border-slate-300 px-3 py-2">البيان / السند</th>
+                                    <th class="border border-slate-300 px-3 py-2">المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="repWithdrawalsBody"></tbody>
+                            <tfoot>
+                                <tr class="bg-slate-100 font-extrabold">
+                                    <td colspan="6" class="border border-slate-300 px-3 py-2 text-left">إجمالي المسحوبات (<span class="currency-label">ريال</span>):</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-slate-900" id="repWithdrawalsFooterTotal">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="reportSectionWell" class="mb-8 print-break-inside-avoid">
+                    <h3 class="text-base font-extrabold text-emerald-800 mb-3 flex items-center gap-2 border-r-4 border-emerald-600 pr-2" id="repWellHeading">
+                        2. جدول المشتروات المحسوبة ضمن المنظومة / البئر
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-right border border-slate-300">
+                            <thead class="bg-emerald-50 text-emerald-900 text-xs font-bold">
+                                <tr>
+                                    <th class="border border-slate-300 px-3 py-2">#</th>
+                                    <th class="border border-slate-300 px-3 py-2">التاريخ</th>
+                                    <th class="border border-slate-300 px-3 py-2">العملة</th>
+                                    <th class="border border-slate-300 px-3 py-2">البيان / التفاصيل</th>
+                                    <th class="border border-slate-300 px-3 py-2">السند / ملاحظات</th>
+                                    <th class="border border-slate-300 px-3 py-2">المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="repWellBody"></tbody>
+                            <tfoot>
+                                <tr class="bg-emerald-50 font-extrabold">
+                                    <td colspan="5" class="border border-slate-300 px-3 py-2 text-left text-emerald-900">إجمالي مشتروات المنظومة والبئر (<span class="currency-label">ريال</span>):</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-emerald-900" id="repWellFooterTotal">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="reportSectionPersonal" class="mb-6 print-break-inside-avoid">
+                    <h3 class="text-base font-extrabold text-amber-800 mb-3 flex items-center gap-2 border-r-4 border-amber-500 pr-2" id="repPersonalHeading">
+                        3. جدول المواصلات والمصاريف الشخصية
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-right border border-slate-300">
+                            <thead class="bg-amber-50 text-amber-900 text-xs font-bold">
+                                <tr>
+                                    <th class="border border-slate-300 px-3 py-2">#</th>
+                                    <th class="border border-slate-300 px-3 py-2">التاريخ</th>
+                                    <th class="border border-slate-300 px-3 py-2">العملة</th>
+                                    <th class="border border-slate-300 px-3 py-2">البيان / التفاصيل</th>
+                                    <th class="border border-slate-300 px-3 py-2">السند / ملاحظات</th>
+                                    <th class="border border-slate-300 px-3 py-2">المبلغ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="repPersonalBody"></tbody>
+                            <tfoot>
+                                <tr class="bg-amber-50 font-extrabold">
+                                    <td colspan="5" class="border border-slate-300 px-3 py-2 text-left text-amber-900">إجمالي المصاريف الشخصية (<span class="currency-label">ريال</span>):</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-amber-900" id="repPersonalFooterTotal">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="repEquationSection" class="mb-8 p-4 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm print-break-inside-avoid">
+                    <h4 class="font-bold text-slate-800 mb-2.5">الخلاصة الحسابية (<span class="currency-label">ريال</span>):</h4>
+                    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-bold text-slate-700 text-center">
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-900">المسحوبات: <span id="eq-w">0</span></span>
+                        <span class="text-lg">−</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-900">المنظومة: <span id="eq-s">0</span></span>
+                        <span class="text-lg">−</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900">الشخصية: <span id="eq-p">0</span></span>
+                        <span class="text-lg">=</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-blue-100 text-blue-900 border border-blue-300">المتبقي بيد صدام: <span id="eq-bal">0</span></span>
+                    </div>
+                </div>
+
+                <div id="defaultSignatures" class="grid grid-cols-2 gap-8 pt-6 mt-6 border-t border-slate-300 text-center text-sm font-bold text-slate-800 print-break-inside-avoid">
+                    <div>
+                        <p class="mb-10">توقيع المستلم / المسؤول (<span id="printDefaultPreparer">صدام</span>)</p>
+                        <div class="w-40 mx-auto border-b border-dashed border-slate-400"></div>
+                    </div>
+                    <div>
+                        <p class="mb-10">توقيع وختم (<span class="active-owner-label">وليد العيسي</span>)</p>
+                        <div class="w-40 mx-auto border-b border-dashed border-slate-400"></div>
+                    </div>
+                </div>
+
+                <div id="solarApprovedSignatures" class="hidden pt-6 mt-6 border-t-2 border-slate-300 text-slate-900 print-break-inside-avoid">
+                    <div class="mb-8 text-center">
+                        <p class="text-sm font-extrabold mb-1">اسم وتوقيع القائم بالدفع:</p>
+                        <p class="text-base font-bold text-teal-900 mb-10">صدام مثنى</p>
+                        <div class="w-48 mx-auto border-b border-dashed border-slate-500"></div>
+                    </div>
+                    <div class="pt-5 border-t border-slate-200">
+                        <h4 class="text-sm sm:text-base font-extrabold text-center text-slate-900 mb-6">
+                            المصادقة على الكشف من قبل مالكي البئر
+                        </h4>
+                        <div id="reportOwnersGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-sm font-bold text-slate-800"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+        يتم حفظ جميع البيانات تلقائياً في متصفحك (يعمل بدون إنترنت). يُنصح بأخذ نسخة احتياطية (JSON) دورياً.
+    </footer>
+
+    <!-- نافذة التأكيد المخصصة -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center">
+            <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2" id="confirmModalTitle">تأكيد الحذف</h3>
+            <p class="text-sm text-slate-600 mb-6" id="confirmModalMessage">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex items-center gap-3">
+                <button onclick="executeConfirmAction()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm transition">نعم، تأكيد</button>
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 no-print">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastText">تمت العملية بنجاح</span>
+    </div>
+
+    <!-- نافذة التحكم الذكي في تصدير كشوفات الحساب (PDF مستقل) -->
+    <div id="exportModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-export text-emerald-400 text-lg"></i>
+                    <h3 class="font-bold text-base">لوحة التحكم الذكي بتصدير PDF</h3>
+                </div>
+                <button onclick="closeExportModal()" class="text-slate-300 hover:text-white transition p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                    <label for="exportAccountSelect" class="block text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open text-emerald-600"></i>
+                        <span>اختيار الحساب للتصدير:</span>
+                    </label>
+                    <select id="exportAccountSelect" onchange="onExportAccountChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-emerald-600 outline-none bg-white cursor-pointer"></select>
+                    <div class="flex items-center justify-between text-[11px] text-slate-600 pt-0.5">
+                        <span>عدد ملفات PDF المتوقع تصديرها:</span>
+                        <span id="exportFileCountPreview" class="font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">0 ملف</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">اختر الكشوفات المطلوب تصديرها:</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpWithdrawals" checked onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-slate-900 rounded">
+                            <div class="text-xs font-bold text-slate-900">1- كشف حساب المسحوبات</div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-teal-200 bg-teal-50/40 hover:bg-teal-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpWell" checked onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-teal-600 rounded">
+                            <div class="text-xs font-bold text-teal-900">2- كشف المنظومة / البئر</div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpPersonal" checked onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-amber-500 rounded">
+                            <div class="text-xs font-bold text-amber-900">3- المصاريف الشخصية</div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpPersonalApproved" onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-emerald-700 rounded">
+                            <div class="text-xs font-bold text-emerald-900">3-ب الشخصية (اعتماد الملاك)</div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpWellApproved" onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-emerald-700 rounded">
+                            <div class="text-xs font-bold text-emerald-900">4- المنظومة (اعتماد الملاك)</div>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpWaleedSaddam" onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-indigo-700 rounded">
+                            <div class="text-xs font-bold text-indigo-900">5- مستقل (وليد وصدام)</div>
+                        </label>
+                        <label class="sm:col-span-2 flex items-center gap-2.5 p-2.5 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 cursor-pointer transition">
+                            <input type="checkbox" id="chkExpAll" onchange="syncExportOwnersSectionVisibility(); updateExportPreviewCount();" class="w-4 h-4 accent-blue-600 rounded">
+                            <div class="text-xs font-bold text-blue-900">كشف الحساب الشامل (الكل في ملف واحد)</div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- قسم اختيار وتحرير أسماء مالكي البئر عند التصدير -->
+                <div id="exportOwnersSection" class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-user-check text-emerald-700"></i>
+                            <span class="text-xs font-extrabold text-emerald-950">اختيار وتحرير أسماء مالكي البئر عند التصدير</span>
+                        </div>
+                        <button type="button" onclick="resetWellOwnersToDefault()" class="text-[11px] bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg font-bold transition">
+                            استعادة الافتراضي
+                        </button>
+                    </div>
+                    <div id="exportOwnersSlotsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <!-- أسماء التوقيعات في تذييل الـ PDF -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">اسم المستلم (للتوقيع):</label>
+                        <input type="text" id="pdfPreparerName" value="صدام" placeholder="مثال: صدام" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">اسم صاحب المحل (للتوقيع):</label>
+                        <input type="text" id="pdfOwnerName" value="وليد العيسي" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-slate-800 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-2">
+                    <button onclick="exportSelectedPDFs()" id="btnRunBatchExport" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>تصدير الكشوفات المحددة</span>
+                    </button>
+                    <button onclick="closeExportModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-sm transition">
+                        إلغاء
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfRenderContainer" style="position: fixed; left: -9999px; top: 0; width: 794px; background: #fff; direction: rtl; font-family: 'Cairo', sans-serif;" class="no-print"></div>
+
+    <!-- نافذة إضافة وإدارة الحسابات المتعددة -->
+    <div id="accountModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-folders text-emerald-400 text-lg"></i>
+                    <h3 class="font-bold text-base">إدارة الحسابات المتعددة</h3>
+                </div>
+                <button onclick="closeAccountModal()" class="text-slate-300 hover:text-white transition p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5">
+                <form id="accountForm" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-slate-800" id="accountFormTitle">إضافة حساب جديد</h4>
+                        <button type="button" onclick="resetAccountForm()" id="cancelAccountEdit" class="hidden text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg font-semibold">إلغاء التعديل</button>
+                    </div>
+                    <input type="hidden" id="editAccountId">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">اسم الحساب / المحل <span class="text-red-500">*</span></label>
+                            <input type="text" id="accName" required placeholder="مثال: محل وليد العيسي" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">اسم المورد / المسؤول</label>
+                            <input type="text" id="accOwner" placeholder="مثال: وليد العيسي" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">رقم الواتساب (مع رمز الدولة مثل 967)</label>
+                            <input type="tel" id="accPhone" dir="ltr" placeholder="967770000000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات</label>
+                            <input type="text" id="accNotes" placeholder="اختياري" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-sm transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span id="accountSubmitText">إضافة الحساب</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div>
+                    <h4 class="font-bold text-sm text-slate-800 mb-2.5 flex items-center gap-2">
+                        <i class="fa-solid fa-list text-slate-500"></i>
+                        الحسابات المسجلة (<span id="accountsListCount">0</span>)
+                    </h4>
+                    <div id="accountsListContainer" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إرسال كشف الحساب عبر واتساب -->
+    <div id="whatsappModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="bg-green-700 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                    <h3 class="font-bold text-base">إرسال كشف حساب عبر واتساب</h3>
+                </div>
+                <button onclick="closeWhatsAppModal()" class="text-green-100 hover:text-white transition p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">نوع الكشف المراد إرساله:</label>
+                        <select id="waReportType" onchange="updateWhatsAppPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-green-600 outline-none bg-white">
+                            <option value="all">كشف الحساب الشامل</option>
+                            <option value="summary">ملخص الأرصدة السريع</option>
+                            <option value="withdrawals">كشف المسحوبات فقط</option>
+                            <option value="well">كشف مشتريات البئر والمنظومة</option>
+                            <option value="personal">كشف المصاريف الشخصية</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الواتساب (اختياري):</label>
+                        <input type="tel" id="waPhone" dir="ltr" placeholder="967770000000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-right focus:ring-2 focus:ring-green-600 outline-none">
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500 -mt-2">
+                    <i class="fa-solid fa-circle-info text-green-600 ml-1"></i>
+                    أدخل الرقم مع رمز الدولة (مثال لليمن: <strong>967</strong>) أو اتركه فارغاً لاختيار جهة الاتصال من واتساب مباشرة.
+                </p>
+
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="waIncludeDateFilter" checked onchange="updateWhatsAppPreview()" class="w-4 h-4 accent-green-600 rounded">
+                    <span>تضمين نطاق التاريخ المحدد في كشف الحساب</span>
+                </label>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">معاينة نص الرسالة (يمكنك التعديل عليها قبل الإرسال):</label>
+                    <textarea id="waMessagePreview" rows="9" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed focus:ring-2 focus:ring-green-600 outline-none bg-slate-50 font-medium"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button onclick="sendViaWhatsApp()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>فتح واتساب وإرسال</span>
+                    </button>
+                    <button onclick="copyWhatsAppText()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>نسخ النص</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY_V2 = 'walid_alissi_multi_accounts_v2';
+        const LEGACY_STORAGE_KEY = 'walid_alissi_account_data_v1';
+
+        const DEFAULT_WELL_OWNERS = [
+            'محمد صالح احمد حسين',
+            'حسين عبده احمد حسين',
+            'عبدالله حسين احمد حسين'
+        ];
+
+        const DEFAULT_WELL_OWNERS_VISIBLE = [true, true, true];
+
+        let appData = {
+            activeAccountId: null,
+            lastSaved: null,
+            wellOwners: [...DEFAULT_WELL_OWNERS],
+            wellOwnersVisible: [...DEFAULT_WELL_OWNERS_VISIBLE],
+            wellOwnersDirectory: [...DEFAULT_WELL_OWNERS],
+            accounts: []
+        };
+
+        let state = {
+            currency: 'ريال',
+            isDemo: false,
+            withdrawals: [],
+            expenses: []
+        };
+
+        let currentExpenseFilter = 'all';
+        let pendingConfirmAction = null;
+
+        function normalizeCurrency(cur) {
+            if (cur === 'YER') return 'ريال';
+            if (cur === 'SAR') return 'ر.س';
+            if (cur === 'USD') return '$';
+            return cur || 'ريال';
+        }
+
+        function getActiveAccount() {
+            let acc = appData.accounts.find(a => a.id === appData.activeAccountId);
+            if (!acc && appData.accounts.length > 0) {
+                acc = appData.accounts[0];
+                appData.activeAccountId = acc.id;
+            }
+            return acc;
+        }
+
+        function syncStateFromActiveAccount() {
+            const acc = getActiveAccount();
+            if (acc) state = acc;
+        }
+
+        function ensureOwnersMetadata() {
+            if (!Array.isArray(appData.wellOwners) || appData.wellOwners.length !== 3) {
+                appData.wellOwners = [...DEFAULT_WELL_OWNERS];
+            }
+            if (!Array.isArray(appData.wellOwnersVisible) || appData.wellOwnersVisible.length !== 3) {
+                appData.wellOwnersVisible = [...DEFAULT_WELL_OWNERS_VISIBLE];
+            }
+            if (!Array.isArray(appData.wellOwnersDirectory)) {
+                appData.wellOwnersDirectory = [...DEFAULT_WELL_OWNERS];
+            }
+            appData.wellOwners.forEach(name => {
+                const clean = String(name || '').trim();
+                if (clean && !appData.wellOwnersDirectory.includes(clean)) {
+                    appData.wellOwnersDirectory.push(clean);
+                }
+            });
+        }
+
+        function getDemoAccount() {
+            return {
+                id: 'acc-default-walid',
+                name: 'محل وليد العيسي',
+                owner: 'وليد العيسي',
+                phone: '',
+                notes: 'الحساب الافتراضي (مدمج)',
+                currency: 'ريال',
+                isDemo: true,
+                withdrawals: [
+                    { id: 'w-demo-1', date: '2026-12-12', amount: 747600, currency: 'ريال', giver: 'خالد', receiver: 'صدام', notes: 'نقداً من خالد' },
+                    { id: 'w-demo-2', date: '2026-12-16', amount: 55000, currency: 'ريال', giver: 'وليد العيسي', receiver: 'صدام', notes: 'حواله' },
+                    { id: 'w-demo-3', date: '2026-12-16', amount: 85000, currency: 'ريال', giver: 'وليد العيسي', receiver: 'صدام', notes: 'حواله' }
+                ],
+                expenses: [
+                    { id: 'e-demo-1', date: '2026-12-12', amount: 747600, currency: 'ريال', category: 'well', description: 'قيمه حديد للقواعد', notes: '-' },
+                    { id: 'e-demo-2', date: '2026-12-12', amount: 55000, currency: 'ريال', category: 'well', description: 'جسر يو 12 ملي', notes: '-' },
+                    { id: 'e-demo-3', date: '2026-12-12', amount: 9000, currency: 'ريال', category: 'personal', description: 'بترول معبر', notes: '-' }
+                ]
+            };
+        }
+
+        function loadData() {
+            try {
+                const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+                if (rawV2) {
+                    const parsed = JSON.parse(rawV2);
+                    if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+                        appData = parsed;
+                        ensureOwnersMetadata();
+                        syncStateFromActiveAccount();
+                        renderWellOwnersEditors();
+                        renderReportOwnersGrid();
+                        updateAutoSaveIndicator('saved', appData.lastSaved);
+                        return;
+                    }
+                }
+
+                const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (rawLegacy) {
+                    const old = JSON.parse(rawLegacy);
+                    const migratedAccount = {
+                        id: 'acc-default-walid',
+                        name: 'محل وليد العيسي',
+                        owner: 'وليد العيسي',
+                        phone: '',
+                        notes: 'تم ترحيله تلقائياً من الإصدار السابق',
+                        currency: normalizeCurrency(old.currency),
+                        isDemo: Boolean(old.isDemo),
+                        withdrawals: Array.isArray(old.withdrawals) ? old.withdrawals : [],
+                        expenses: Array.isArray(old.expenses) ? old.expenses : []
+                    };
+                    appData = {
+                        activeAccountId: migratedAccount.id,
+                        lastSaved: new Date().toISOString(),
+                        wellOwners: [...DEFAULT_WELL_OWNERS],
+                        wellOwnersVisible: [...DEFAULT_WELL_OWNERS_VISIBLE],
+                        wellOwnersDirectory: [...DEFAULT_WELL_OWNERS],
+                        accounts: [migratedAccount]
+                    };
+                    syncStateFromActiveAccount();
+                    renderWellOwnersEditors();
+                    renderReportOwnersGrid();
+                    saveData();
+                    return;
+                }
+
+                const demo = getDemoAccount();
+                appData = {
+                    activeAccountId: demo.id,
+                    lastSaved: new Date().toISOString(),
+                    wellOwners: [...DEFAULT_WELL_OWNERS],
+                    wellOwnersVisible: [...DEFAULT_WELL_OWNERS_VISIBLE],
+                    wellOwnersDirectory: [...DEFAULT_WELL_OWNERS],
+                    accounts: [demo]
+                };
+                syncStateFromActiveAccount();
+                renderWellOwnersEditors();
+                renderReportOwnersGrid();
+                saveData();
+            } catch (e) {
+                console.error('خطأ في قراءة البيانات:', e);
+                const demo = getDemoAccount();
+                appData = {
+                    activeAccountId: demo.id,
+                    lastSaved: null,
+                    wellOwners: [...DEFAULT_WELL_OWNERS],
+                    wellOwnersVisible: [...DEFAULT_WELL_OWNERS_VISIBLE],
+                    wellOwnersDirectory: [...DEFAULT_WELL_OWNERS],
+                    accounts: [demo]
+                };
+                syncStateFromActiveAccount();
+                renderWellOwnersEditors();
+                renderReportOwnersGrid();
+            }
+        }
+
+        let autoSaveTimer = null;
+        function updateAutoSaveIndicator(status, isoTime) {
+            const box = document.getElementById('autoSaveIndicator');
+            const icon = document.getElementById('autoSaveIcon');
+            const text = document.getElementById('autoSaveText');
+            if (!box || !icon || !text) return;
+
+            if (status === 'saving') {
+                box.className = 'flex items-center gap-1.5 bg-slate-800/90 border border-amber-500/50 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs text-amber-300 font-semibold whitespace-nowrap';
+                icon.className = 'fa-solid fa-spinner fa-spin';
+                text.textContent = 'جاري الحفظ...';
+            } else {
+                const timeStr = isoTime
+                    ? new Date(isoTime).toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                    : '';
+                box.className = 'flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs text-emerald-400 font-semibold whitespace-nowrap';
+                icon.className = 'fa-solid fa-circle-check';
+                text.textContent = timeStr ? `تم الحفظ (${timeStr})` : 'تم الحفظ تلقائياً';
+            }
+        }
+
+        function saveData() {
+            try {
+                updateAutoSaveIndicator('saving');
+                const nowIso = new Date().toISOString();
+                appData.lastSaved = nowIso;
+                localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(appData));
+                clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(() => {
+                    updateAutoSaveIndicator('saved', nowIso);
+                }, 350);
+            } catch (e) {
+                showToast('حدث خطأ أثناء حفظ البيانات محلياً', true);
+            }
+        }
+
+        // ================= إدارة واختيار وتحرير أسماء مالكي البئر =================
+        function buildOwnerSlotHtml(index, prefix) {
+            ensureOwnersMetadata();
+            const currentVal = String(appData.wellOwners[index] ?? '');
+            const isVisible = Boolean(appData.wellOwnersVisible[index]);
+            const directory = appData.wellOwnersDirectory;
+            const matchedInDir = directory.includes(currentVal);
+
+            const optionsHtml = [
+                `<option value="" ${currentVal === '' ? 'selected' : ''}>-- فارغ للتوقيع اليدوي --</option>`,
+                ...directory.map(name => `<option value="${escapeHtml(name)}" ${currentVal === name ? 'selected' : ''}>${escapeHtml(name)}</option>`),
+                (!matchedInDir && currentVal !== '')
+                    ? `<option value="${escapeHtml(currentVal)}" selected>مخصص: ${escapeHtml(currentVal)}</option>`
+                    : ''
+            ].join('');
+
+            return `
+                <div class="bg-white border ${isVisible ? 'border-emerald-300' : 'border-slate-200 opacity-75'} rounded-xl p-2.5 space-y-2 transition">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-950 cursor-pointer select-none">
+                            <input type="checkbox" ${isVisible ? 'checked' : ''} onchange="toggleOwnerSlotVisible(${index}, this.checked)" class="w-3.5 h-3.5 accent-emerald-700 rounded">
+                            <span>${index + 1}- مالك البئر</span>
+                        </label>
+                        <button type="button" onclick="saveOwnerToDirectory(${index})" class="text-[10px] text-emerald-700 hover:bg-emerald-50 px-1.5 py-0.5 rounded font-bold transition" title="حفظ الاسم في القائمة المنسدلة">
+                            <i class="fa-solid fa-bookmark"></i> حفظ للقائمة
+                        </button>
+                    </div>
+                    <select id="${prefix}-owner-select-${index}" onchange="selectOwnerFromDropdown(${index}, this.value)" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1.5 text-[11px] font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer">
+                        ${optionsHtml}
+                    </select>
+                    <input type="text" id="${prefix}-owner-input-${index}" value="${escapeHtml(currentVal)}" oninput="editOwnerNameDirect(${index}, this.value)" placeholder="تحرير الاسم يدوياً..." class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+            `;
+        }
+
+        function renderWellOwnersEditors() {
+            ensureOwnersMetadata();
+            const repContainer = document.getElementById('reportOwnersSlotsContainer');
+            const expContainer = document.getElementById('exportOwnersSlotsContainer');
+            if (repContainer) {
+                repContainer.innerHTML = [0, 1, 2].map(i => buildOwnerSlotHtml(i, 'rep')).join('');
+            }
+            if (expContainer) {
+                expContainer.innerHTML = [0, 1, 2].map(i => buildOwnerSlotHtml(i, 'exp')).join('');
+            }
+        }
+
+        function syncOwnerInputsOnly() {
+            ensureOwnersMetadata();
+            ['rep', 'exp'].forEach(prefix => {
+                for (let i = 0; i < 3; i++) {
+                    const inputEl = document.getElementById(`${prefix}-owner-input-${i}`);
+                    const selectEl = document.getElementById(`${prefix}-owner-select-${i}`);
+                    const val = String(appData.wellOwners[i] ?? '');
+                    if (inputEl && document.activeElement !== inputEl) {
+                        inputEl.value = val;
+                    }
+                    if (selectEl) {
+                        const hasOption = Array.from(selectEl.options).some(o => o.value === val);
+                        if (!hasOption && val !== '') {
+                            const opt = document.createElement('option');
+                            opt.value = val;
+                            opt.textContent = `مخصص: ${val}`;
+                            selectEl.appendChild(opt);
+                        }
+                        selectEl.value = val;
+                    }
+                }
+            });
+        }
+
+        function selectOwnerFromDropdown(index, value) {
+            ensureOwnersMetadata();
+            appData.wellOwners[index] = value;
+            saveData();
+            syncOwnerInputsOnly();
+            renderReportOwnersGrid();
+        }
+
+        function editOwnerNameDirect(index, value) {
+            ensureOwnersMetadata();
+            appData.wellOwners[index] = value;
+            saveData();
+            ['rep', 'exp'].forEach(prefix => {
+                const otherInput = document.getElementById(`${prefix}-owner-input-${index}`);
+                if (otherInput && otherInput.value !== value) {
+                    otherInput.value = value;
+                }
+            });
+            renderReportOwnersGrid();
+        }
+
+        function toggleOwnerSlotVisible(index, isVisible) {
+            ensureOwnersMetadata();
+            appData.wellOwnersVisible[index] = Boolean(isVisible);
+            saveData();
+            renderWellOwnersEditors();
+            renderReportOwnersGrid();
+        }
+
+        function saveOwnerToDirectory(index) {
+            ensureOwnersMetadata();
+            const clean = String(appData.wellOwners[index] || '').trim();
+            if (!clean) {
+                showToast('أدخل اسماً أولاً لحفظه في القائمة', true);
+                return;
+            }
+            if (!appData.wellOwnersDirectory.includes(clean)) {
+                appData.wellOwnersDirectory.push(clean);
+                saveData();
+                renderWellOwnersEditors();
+                showToast(`تم حفظ "${clean}" في قائمة الملاك`);
+            } else {
+                showToast('الاسم موجود مسبقاً في القائمة');
+            }
+        }
+
+        function resetWellOwnersToDefault() {
+            appData.wellOwners = [...DEFAULT_WELL_OWNERS];
+            appData.wellOwnersVisible = [...DEFAULT_WELL_OWNERS_VISIBLE];
+            saveData();
+            renderWellOwnersEditors();
+            renderReportOwnersGrid();
+            showToast('تمت استعادة أسماء مالكي البئر الافتراضية');
+        }
+
+        function getActiveVisibleOwners() {
+            ensureOwnersMetadata();
+            const list = [];
+            for (let i = 0; i < 3; i++) {
+                if (appData.wellOwnersVisible[i]) {
+                    list.push({
+                        index: i,
+                        name: String(appData.wellOwners[i] || '').trim()
+                    });
+                }
+            }
+            return list;
+        }
+
+        function renderReportOwnersGrid() {
+            const grid = document.getElementById('reportOwnersGrid');
+            if (!grid) return;
+            const visibleOwners = getActiveVisibleOwners();
+            if (visibleOwners.length === 0) {
+                grid.className = 'text-center text-xs text-slate-500 py-3';
+                grid.innerHTML = 'لم يتم تحديد خانات مصادقة لمالكي البئر.';
+                return;
+            }
+            const colsClass = visibleOwners.length === 1
+                ? 'grid-cols-1 max-w-sm mx-auto'
+                : visibleOwners.length === 2
+                    ? 'grid-cols-1 sm:grid-cols-2'
+                    : 'grid-cols-1 sm:grid-cols-3';
+            grid.className = `grid ${colsClass} gap-6 text-center text-sm font-bold text-slate-800`;
+            grid.innerHTML = visibleOwners.map(o => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <p class="text-xs text-slate-500 mb-1">${o.index + 1}- مالك البئر</p>
+                    <p class="font-extrabold text-slate-900 mb-10">${o.name ? escapeHtml(o.name) : '....................'}</p>
+                    <div class="w-36 mx-auto border-b border-dashed border-slate-400 mb-1"></div>
+                    <span class="text-[11px] text-slate-500">التوقيع</span>
+                </div>
+            `).join('');
+        }
+
+        // ================= إدارة وتبديل الحسابات =================
+        function renderAccountSelector() {
+            const select = document.getElementById('activeAccountSelect');
+            if (!select) return;
+            select.innerHTML = appData.accounts.map(acc => `
+                <option value="${acc.id}" ${acc.id === appData.activeAccountId ? 'selected' : ''}>
+                    ${escapeHtml(acc.name)}
+                </option>
+            `).join('');
+
+            const active = getActiveAccount();
+            const titleEl = document.getElementById('headerAccountTitle');
+            if (titleEl && active) titleEl.textContent = active.name;
+            const ownerInput = document.getElementById('pdfOwnerName');
+            if (ownerInput && active) ownerInput.value = active.owner || active.name;
+        }
+
+        function updateHeaderAndLabels() {
+            const active = getActiveAccount();
+            if (!active) return;
+            const accName = active.name || 'الحساب';
+
+            const titleEl = document.getElementById('headerAccountTitle');
+            if (titleEl) titleEl.textContent = accName;
+
+            const cardLabel = document.getElementById('cardWithdrawalsLabel');
+            if (cardLabel) cardLabel.textContent = `إجمالي المسحوب (لصالح ${accName})`;
+
+            const wId = document.getElementById('withdrawalId')?.value;
+            const wTitle = document.getElementById('withdrawalFormTitle');
+            if (wTitle && !wId) wTitle.textContent = `تقييد سحب مبلغ جديد من ${accName}`;
+
+            document.querySelectorAll('.active-account-label').forEach(el => { el.textContent = accName; });
+            document.querySelectorAll('.active-owner-label').forEach(el => { el.textContent = accName; });
+        }
+
+        function switchActiveAccount(accountId) {
+            if (!appData.accounts.some(a => a.id === accountId)) return;
+            appData.activeAccountId = accountId;
+            syncStateFromActiveAccount();
+            saveData();
+            resetWithdrawalForm();
+            resetExpenseForm();
+            refreshAll();
+            showToast(`تم التبديل إلى حساب: ${state.name}`);
+        }
+
+        function openAccountModal(mode = 'manage') {
+            document.getElementById('accountModal').classList.remove('hidden');
+            renderAccountsList();
+            if (mode === 'add') {
+                resetAccountForm();
+                setTimeout(() => document.getElementById('accName').focus(), 100);
+            }
+        }
+
+        function closeAccountModal() {
+            document.getElementById('accountModal').classList.add('hidden');
+        }
+
+        function resetAccountForm() {
+            document.getElementById('accountForm').reset();
+            document.getElementById('editAccountId').value = '';
+            document.getElementById('accountFormTitle').textContent = 'إضافة حساب جديد';
+            document.getElementById('accountSubmitText').textContent = 'إضافة الحساب';
+            document.getElementById('cancelAccountEdit').classList.add('hidden');
+        }
+
+        function renderAccountsList() {
+            const container = document.getElementById('accountsListContainer');
+            document.getElementById('accountsListCount').textContent = appData.accounts.length;
+            container.innerHTML = appData.accounts.map(acc => {
+                const isActive = acc.id === appData.activeAccountId;
+                const totalW = (acc.withdrawals || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+                return `
+                    <div class="p-3 rounded-xl border ${isActive ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-200 bg-white'} flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(acc.name)}</span>
+                                ${isActive ? '<span class="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">نشط</span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                                <span><i class="fa-solid fa-user ml-1"></i>${escapeHtml(acc.owner || '-')}</span>
+                                ${acc.phone ? `<span dir="ltr"><i class="fa-brands fa-whatsapp text-green-600 ml-1"></i>${escapeHtml(acc.phone)}</span>` : ''}
+                                <span>المسحوبات: <strong>${formatNumber(totalW)} ${acc.currency || 'ريال'}</strong></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${!isActive ? `<button onclick="switchActiveAccount('${acc.id}'); renderAccountsList();" class="text-xs bg-slate-900 hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-lg font-bold transition">تفعيل</button>` : ''}
+                            <button onclick="editAccount('${acc.id}')" class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition" title="تعديل الحساب">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="openConfirmModal('deleteAccount', '${acc.id}')" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition ${appData.accounts.length <= 1 ? 'opacity-40 cursor-not-allowed' : ''}" title="حذف الحساب" ${appData.accounts.length <= 1 ? 'disabled' : ''}>
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function editAccount(id) {
+            const acc = appData.accounts.find(a => a.id === id);
+            if (!acc) return;
+            document.getElementById('editAccountId').value = acc.id;
+            document.getElementById('accName').value = acc.name;
+            document.getElementById('accOwner').value = acc.owner || '';
+            document.getElementById('accPhone').value = acc.phone || '';
+            document.getElementById('accNotes').value = acc.notes || '';
+            document.getElementById('accountFormTitle').textContent = 'تعديل بيانات الحساب';
+            document.getElementById('accountSubmitText').textContent = 'حفظ التعديلات';
+            document.getElementById('cancelAccountEdit').classList.remove('hidden');
+        }
+
+        document.getElementById('accountForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editAccountId').value;
+            const name = document.getElementById('accName').value.trim();
+            const owner = document.getElementById('accOwner').value.trim();
+            const phone = document.getElementById('accPhone').value.trim();
+            const notes = document.getElementById('accNotes').value.trim();
+            if (!name) return;
+
+            if (id) {
+                const acc = appData.accounts.find(a => a.id === id);
+                if (acc) {
+                    acc.name = name;
+                    acc.owner = owner;
+                    acc.phone = phone;
+                    acc.notes = notes;
+                }
+                showToast('تم تحديث بيانات الحساب');
+            } else {
+                const newAcc = {
+                    id: 'acc-' + Date.now(),
+                    name,
+                    owner: owner || name,
+                    phone,
+                    notes,
+                    currency: state.currency || 'ريال',
+                    isDemo: false,
+                    withdrawals: [],
+                    expenses: []
+                };
+                appData.accounts.push(newAcc);
+                appData.activeAccountId = newAcc.id;
+                syncStateFromActiveAccount();
+                showToast(`تم إنشاء وتفعيل حساب: ${name}`);
+            }
+
+            saveData();
+            resetAccountForm();
+            renderAccountsList();
+            refreshAll();
+        });
+
+        // ================= دوال مساعدة أساسية =================
+        function formatNumber(num) {
+            const val = Number(num || 0);
+            if (!Number.isFinite(val)) return '0';
+            return val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        function switchTab(tabName) {
+            ['withdrawals', 'expenses', 'report'].forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`btn-tab-${t}`);
+                if (!section || !btn) return;
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.classList.add('bg-slate-900', 'text-white', 'shadow');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                } else {
+                    section.classList.add('hidden');
+                    btn.classList.remove('bg-slate-900', 'text-white', 'shadow');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+            if (tabName === 'report') renderReport();
+        }
+
+        function updateCurrencyUI() {
+            const cur = state.currency || 'ريال';
+            const select = document.getElementById('currencySelect');
+            if (select) select.value = cur;
+            document.querySelectorAll('.currency-label').forEach(el => { el.textContent = cur; });
+            const clearDemoBtn = document.getElementById('clearDemoBtn');
+            if (clearDemoBtn) clearDemoBtn.classList.toggle('hidden', !state.isDemo);
+        }
+
+        function matchesSelectedCurrency(itemCurrency) {
+            const cur = state.currency || 'ريال';
+            const itemCur = normalizeCurrency(itemCurrency || cur);
+            if (cur === 'ريال' || cur === 'ر.ي') return itemCur === 'ريال' || itemCur === 'ر.ي';
+            return itemCur === cur;
+        }
+
+        function updateDashboardCards() {
+            const totalW = (state.withdrawals || []).filter(w => matchesSelectedCurrency(w.currency)).reduce((s, w) => s + Number(w.amount || 0), 0);
+            const totalWell = (state.expenses || []).filter(e => e.category === 'well' && matchesSelectedCurrency(e.currency)).reduce((s, e) => s + Number(e.amount || 0), 0);
+            const totalPersonal = (state.expenses || []).filter(e => e.category === 'personal' && matchesSelectedCurrency(e.currency)).reduce((s, e) => s + Number(e.amount || 0), 0);
+            const remaining = totalW - (totalWell + totalPersonal);
+
+            document.getElementById('cardTotalWithdrawals').textContent = formatNumber(totalW);
+            document.getElementById('cardTotalWell').textContent = formatNumber(totalWell);
+            document.getElementById('cardTotalPersonal').textContent = formatNumber(totalPersonal);
+            document.getElementById('cardRemaining').textContent = formatNumber(remaining);
+        }
+
+        function renderWithdrawalsTable() {
+            const tbody = document.getElementById('withdrawalsTableBody');
+            const badge = document.getElementById('withdrawalsCountBadge');
+            const list = [...(state.withdrawals || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            if (badge) badge.textContent = `${list.length} عمليات`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">لا توجد مسحوبات مسجلة في هذا الحساب بعد.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((item, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(item.date)}</td>
+                    <td class="px-4 py-3 font-extrabold text-slate-900 whitespace-nowrap">${formatNumber(item.amount)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-xs font-bold text-slate-600">${escapeHtml(normalizeCurrency(item.currency || state.currency))}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(item.giver)}</td>
+                    <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${escapeHtml(item.receiver)}</td>
+                    <td class="px-4 py-3 text-slate-600 text-xs">${escapeHtml(item.notes || '-')}</td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <button onclick="editWithdrawal('${item.id}')" class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="openConfirmModal('deleteWithdrawal', '${item.id}')" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('withdrawalForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('withdrawalId').value;
+            const entry = {
+                id: id || 'w-' + Date.now(),
+                amount: parseFloat(document.getElementById('wAmount').value),
+                currency: document.getElementById('wCurrency').value,
+                date: document.getElementById('wDate').value,
+                giver: document.getElementById('wGiver').value.trim(),
+                receiver: document.getElementById('wReceiver').value.trim(),
+                notes: document.getElementById('wNotes').value.trim()
+            };
+
+            if (id) {
+                const idx = state.withdrawals.findIndex(x => x.id === id);
+                if (idx !== -1) state.withdrawals[idx] = entry;
+                showToast('تم تحديث بيانات السحب بنجاح');
+            } else {
+                state.withdrawals.push(entry);
+                state.isDemo = false;
+                showToast('تم تقييد السحب بنجاح');
+            }
+
+            saveData();
+            resetWithdrawalForm();
+            refreshAll();
+        });
+
+        function editWithdrawal(id) {
+            const item = state.withdrawals.find(w => w.id === id);
+            if (!item) return;
+            document.getElementById('withdrawalId').value = item.id;
+            document.getElementById('wAmount').value = item.amount;
+            document.getElementById('wCurrency').value = normalizeCurrency(item.currency || state.currency);
+            document.getElementById('wDate').value = item.date;
+            document.getElementById('wGiver').value = item.giver;
+            document.getElementById('wReceiver').value = item.receiver;
+            document.getElementById('wNotes').value = item.notes || '';
+            document.getElementById('withdrawalFormTitle').textContent = 'تعديل بيانات السحب';
+            document.getElementById('withdrawalSubmitText').textContent = 'حفظ التعديل';
+            document.getElementById('cancelWithdrawalEdit').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetWithdrawalForm() {
+            document.getElementById('withdrawalForm').reset();
+            document.getElementById('withdrawalId').value = '';
+            document.getElementById('wDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('wCurrency').value = state.currency || 'ريال';
+            document.getElementById('wReceiver').value = 'صدام';
+            const active = getActiveAccount();
+            document.getElementById('withdrawalFormTitle').textContent = `تقييد سحب مبلغ جديد من ${active ? active.name : 'الحساب'}`;
+            document.getElementById('withdrawalSubmitText').textContent = 'حفظ السحب';
+            document.getElementById('cancelWithdrawalEdit').classList.add('hidden');
+        }
+
+        // ================= إدارة المصروفات =================
+        function setExpenseFilter(filter) {
+            currentExpenseFilter = filter;
+            document.querySelectorAll('.exp-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            const active = document.getElementById(`expFilter-${filter}`);
+            active.classList.add('bg-slate-900', 'text-white');
+            active.classList.remove('bg-slate-100', 'text-slate-600');
+            renderExpensesTable();
+        }
+
+        function renderExpensesTable() {
+            const tbody = document.getElementById('expensesTableBody');
+            let list = [...state.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            if (currentExpenseFilter !== 'all') list = list.filter(e => e.category === currentExpenseFilter);
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">لا توجد مصروفات مطابقة للعرض.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((item, idx) => {
+                const isWell = item.category === 'well';
+                const badgeClass = isWell ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200';
+                const badgeLabel = isWell ? 'المنظومة / البئر' : 'شخصية';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3 font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${escapeHtml(item.date)}</td>
+                        <td class="px-4 py-3 font-extrabold ${isWell ? 'text-emerald-700' : 'text-amber-600'} whitespace-nowrap">${formatNumber(item.amount)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs font-bold text-slate-600">${escapeHtml(normalizeCurrency(item.currency || state.currency))}</td>
+                        <td class="px-4 py-3 whitespace-nowrap"><span class="text-xs font-bold px-2.5 py-1 rounded-full border ${badgeClass}">${badgeLabel}</span></td>
+                        <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(item.description)}</td>
+                        <td class="px-4 py-3 text-slate-600 text-xs">${escapeHtml(item.notes || '-')}</td>
+                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                            <button onclick="editExpense('${item.id}')" class="text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition" title="تعديل"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="openConfirmModal('deleteExpense', '${item.id}')" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('expenseForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('expenseId').value;
+            const entry = {
+                id: id || 'e-' + Date.now(),
+                amount: parseFloat(document.getElementById('eAmount').value),
+                currency: document.getElementById('eCurrency').value,
+                date: document.getElementById('eDate').value,
+                category: document.getElementById('eCategory').value,
+                description: document.getElementById('eDescription').value.trim(),
+                notes: document.getElementById('eNotes').value.trim()
+            };
+
+            if (id) {
+                const idx = state.expenses.findIndex(x => x.id === id);
+                if (idx !== -1) state.expenses[idx] = entry;
+                showToast('تم تحديث المصروف بنجاح');
+            } else {
+                state.expenses.push(entry);
+                state.isDemo = false;
+                showToast('تم تقييد المصروف وتصنيفه بنجاح');
+            }
+
+            saveData();
+            resetExpenseForm();
+            refreshAll();
+        });
+
+        function editExpense(id) {
+            const item = state.expenses.find(e => e.id === id);
+            if (!item) return;
+            document.getElementById('expenseId').value = item.id;
+            document.getElementById('eAmount').value = item.amount;
+            document.getElementById('eCurrency').value = normalizeCurrency(item.currency || state.currency);
+            document.getElementById('eDate').value = item.date;
+            document.getElementById('eCategory').value = item.category;
+            document.getElementById('eDescription').value = item.description;
+            document.getElementById('eNotes').value = item.notes || '';
+            document.getElementById('expenseFormTitle').textContent = 'تعديل بيانات المصروف';
+            document.getElementById('expenseSubmitText').textContent = 'حفظ التعديل';
+            document.getElementById('cancelExpenseEdit').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetExpenseForm() {
+            document.getElementById('expenseForm').reset();
+            document.getElementById('expenseId').value = '';
+            document.getElementById('eDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('eCurrency').value = state.currency || 'ريال';
+            document.getElementById('expenseFormTitle').textContent = 'تقييد مصروف جديد (أوجه الصرف)';
+            document.getElementById('expenseSubmitText').textContent = 'حفظ المصروف';
+            document.getElementById('cancelExpenseEdit').classList.add('hidden');
+        }
+
+        // ================= كشف الحساب التفصيلي =================
+        function renderReport() {
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const section = document.getElementById('reportSectionFilter').value;
+            const active = getActiveAccount();
+            const accName = active ? active.name : 'الحساب';
+
+            document.getElementById('reportGeneratedDate').textContent = new Date().toLocaleDateString('ar-YE', { year: 'numeric', month: 'long', day: 'numeric' });
+            const periodText = (fromDate || toDate) ? `من ${fromDate || 'البداية'} إلى ${toDate || 'اليوم'}` : 'جميع السجلات';
+            document.getElementById('reportPeriodLabel').innerHTML = `<strong>الفترة:</strong> ${periodText}`;
+
+            const inRange = (d) => (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+
+            const fWithdrawals = state.withdrawals.filter(w => inRange(w.date) && matchesSelectedCurrency(w.currency)).sort((a, b) => a.date.localeCompare(b.date));
+            const fWell = state.expenses.filter(e => e.category === 'well' && inRange(e.date) && matchesSelectedCurrency(e.currency)).sort((a, b) => a.date.localeCompare(b.date));
+            const fPersonal = state.expenses.filter(e => e.category === 'personal' && inRange(e.date) && matchesSelectedCurrency(e.currency)).sort((a, b) => a.date.localeCompare(b.date));
+
+            const sumW = fWithdrawals.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumWell = fWell.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumPersonal = fPersonal.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const remaining = sumW - (sumWell + sumPersonal);
+
+            document.getElementById('repSumWithdrawals').textContent = `${formatNumber(sumW)} ${state.currency}`;
+            document.getElementById('repSumWell').textContent = `${formatNumber(sumWell)} ${state.currency}`;
+            document.getElementById('repSumPersonal').textContent = `${formatNumber(sumPersonal)} ${state.currency}`;
+            document.getElementById('repSumRemaining').textContent = `${formatNumber(remaining)} ${state.currency}`;
+
+            document.getElementById('eq-w').textContent = formatNumber(sumW);
+            document.getElementById('eq-s').textContent = formatNumber(sumWell);
+            document.getElementById('eq-p').textContent = formatNumber(sumPersonal);
+            document.getElementById('eq-bal').textContent = formatNumber(remaining);
+
+            const titleEl = document.getElementById('reportHeaderTitle');
+            const subtitleEl = document.getElementById('reportHeaderSubtitle');
+            const wellHeading = document.getElementById('repWellHeading');
+            const personalHeading = document.getElementById('repPersonalHeading');
+            const summaryGrid = document.getElementById('repSummaryGrid');
+            const cardW = document.getElementById('repCardWithdrawals');
+            const cardS = document.getElementById('repCardWell');
+            const cardP = document.getElementById('repCardPersonal');
+            const cardBal = document.getElementById('repCardRemaining');
+            const secW = document.getElementById('reportSectionWithdrawals');
+            const secS = document.getElementById('reportSectionWell');
+            const secP = document.getElementById('reportSectionPersonal');
+            const eqSec = document.getElementById('repEquationSection');
+            const defaultSigs = document.getElementById('defaultSignatures');
+            const approvedSigs = document.getElementById('solarApprovedSignatures');
+            const ownersEditor = document.getElementById('wellOwnersEditor');
+
+            [cardW, cardS, cardP, cardBal, secW, secS, secP, eqSec, defaultSigs].forEach(el => el.classList.remove('hidden'));
+            [approvedSigs, ownersEditor].forEach(el => el.classList.add('hidden'));
+            summaryGrid.className = 'grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 print-break-inside-avoid';
+            subtitleEl.textContent = `${accName} (بنظر صدام) - حساب المنظومة الشمسية`;
+            wellHeading.textContent = '2. جدول المشتروات المحسوبة ضمن المنظومة / البئر';
+            personalHeading.textContent = '3. جدول المواصلات والمصاريف الشخصية (مخصومة من المسحوبات)';
+
+            if (section === 'all') {
+                titleEl.textContent = `كشف حساب تفصيلي - مسحوبات ومصروفات ${accName}`;
+            } else if (section === 'withdrawals') {
+                titleEl.textContent = `كشف حساب تفصيلي - المبالغ المسحوبة (${accName})`;
+                summaryGrid.className = 'grid grid-cols-1 max-w-xs mx-auto mb-6';
+                [cardS, cardP, cardBal, secS, secP, eqSec].forEach(el => el.classList.add('hidden'));
+            } else if (section === 'well') {
+                titleEl.textContent = 'كشف حساب تفصيلي - مصروفات ومشتريات المنظومة الشمسية والبئر';
+                summaryGrid.className = 'grid grid-cols-1 max-w-xs mx-auto mb-6';
+                [cardW, cardP, cardBal, secW, secP, eqSec].forEach(el => el.classList.add('hidden'));
+            } else if (section === 'personal') {
+                titleEl.textContent = 'كشف حساب تفصيلي - المواصلات والمصاريف الشخصية';
+                summaryGrid.className = 'grid grid-cols-1 max-w-xs mx-auto mb-6';
+                [cardW, cardS, cardBal, secW, secS, eqSec].forEach(el => el.classList.add('hidden'));
+            } else if (section === 'personal_approved') {
+                titleEl.textContent = 'كشف المصروفات الشخصية (ضمن تكاليف المنظومة الشمسية)';
+                subtitleEl.textContent = 'المدفوعه من الاخ صدام احمد ناصر مثنى - وتُحتسب ضمن تكاليف المنظومة';
+                personalHeading.textContent = 'كشف المصروفات الشخصية المحتسبة ضمن تكاليف المنظومة الشمسية';
+                summaryGrid.className = 'grid grid-cols-1 max-w-xs mx-auto mb-6';
+                [cardW, cardS, cardBal, secW, secS, eqSec, defaultSigs].forEach(el => el.classList.add('hidden'));
+                approvedSigs.classList.remove('hidden');
+                ownersEditor.classList.remove('hidden');
+                renderWellOwnersEditors();
+                renderReportOwnersGrid();
+            } else if (section === 'well_approved') {
+                titleEl.textContent = 'تكاليف شراء وتركيب المنضومة الشمسيه';
+                subtitleEl.textContent = 'المدفوعه من الاخ صدام احمد ناصر مثنى';
+                wellHeading.textContent = 'كشف تكاليف شراء وتركيب المنظومة الشمسية';
+                summaryGrid.className = 'grid grid-cols-1 max-w-xs mx-auto mb-6';
+                [cardW, cardP, cardBal, secW, secP, eqSec, defaultSigs].forEach(el => el.classList.add('hidden'));
+                approvedSigs.classList.remove('hidden');
+                ownersEditor.classList.remove('hidden');
+                renderWellOwnersEditors();
+                renderReportOwnersGrid();
+            } else if (section === 'waleed_saddam') {
+                titleEl.textContent = 'كشف حساب مستقل — وليد العيسي وصدام';
+                subtitleEl.textContent = 'بيان شامل للمبالغ المسحوبة والمصروفات العامة والرصيد المتبقي';
+            }
+
+            document.getElementById('repWithdrawalsBody').innerHTML = fWithdrawals.length
+                ? fWithdrawals.map((w, i) => `
+                    <tr>
+                        <td class="border border-slate-300 px-3 py-2">${i + 1}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(w.date)}</td>
+                        <td class="border border-slate-300 px-3 py-2">${escapeHtml(w.giver)}</td>
+                        <td class="border border-slate-300 px-3 py-2">${escapeHtml(w.receiver)}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(normalizeCurrency(w.currency || state.currency))}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-xs">${escapeHtml(w.notes || '-')}</td>
+                        <td class="border border-slate-300 px-3 py-2 font-bold whitespace-nowrap">${formatNumber(w.amount)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="7" class="border border-slate-300 px-3 py-4 text-center text-slate-400">لا توجد بيانات في هذه الفترة</td></tr>`;
+            document.getElementById('repWithdrawalsFooterTotal').textContent = `${formatNumber(sumW)} ${state.currency}`;
+
+            document.getElementById('repWellBody').innerHTML = fWell.length
+                ? fWell.map((e, i) => `
+                    <tr>
+                        <td class="border border-slate-300 px-3 py-2">${i + 1}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(e.date)}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(normalizeCurrency(e.currency || state.currency))}</td>
+                        <td class="border border-slate-300 px-3 py-2">${escapeHtml(e.description)}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-xs">${escapeHtml(e.notes || '-')}</td>
+                        <td class="border border-slate-300 px-3 py-2 font-bold whitespace-nowrap">${formatNumber(e.amount)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="6" class="border border-slate-300 px-3 py-4 text-center text-slate-400">لا توجد بيانات في هذه الفترة</td></tr>`;
+            document.getElementById('repWellFooterTotal').textContent = `${formatNumber(sumWell)} ${state.currency}`;
+
+            document.getElementById('repPersonalBody').innerHTML = fPersonal.length
+                ? fPersonal.map((e, i) => `
+                    <tr>
+                        <td class="border border-slate-300 px-3 py-2">${i + 1}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(e.date)}</td>
+                        <td class="border border-slate-300 px-3 py-2 whitespace-nowrap">${escapeHtml(normalizeCurrency(e.currency || state.currency))}</td>
+                        <td class="border border-slate-300 px-3 py-2">${escapeHtml(e.description)}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-xs">${escapeHtml(e.notes || '-')}</td>
+                        <td class="border border-slate-300 px-3 py-2 font-bold whitespace-nowrap">${formatNumber(e.amount)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="6" class="border border-slate-300 px-3 py-4 text-center text-slate-400">لا توجد بيانات في هذه الفترة</td></tr>`;
+            document.getElementById('repPersonalFooterTotal').textContent = `${formatNumber(sumPersonal)} ${state.currency}`;
+        }
+
+        function resetReportFilters() {
+            document.getElementById('reportFromDate').value = '';
+            document.getElementById('reportToDate').value = '';
+            document.getElementById('reportSectionFilter').value = 'all';
+            renderReport();
+        }
+
+        function printReportPDF() {
+            renderReport();
+            window.print();
+        }
+
+        function togglePersonalExportMenu(event) {
+            event.stopPropagation();
+            document.getElementById('personal-export-menu').classList.toggle('hidden');
+        }
+
+        function selectPersonalExportOption(mode) {
+            document.getElementById('personal-export-menu').classList.add('hidden');
+            exportSinglePDF(mode);
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('personal-export-wrapper');
+            const menu = document.getElementById('personal-export-menu');
+            if (wrapper && menu && !wrapper.contains(e.target)) menu.classList.add('hidden');
+        });
+
+        // ================= التحكم الذكي في تصدير كشوفات PDF المستقلة =================
+        function populateExportAccountSelect() {
+            const select = document.getElementById('exportAccountSelect');
+            if (!select) return;
+            const active = getActiveAccount();
+            const optionsHtml = appData.accounts.map(acc => `
+                <option value="${acc.id}" ${acc.id === active?.id ? 'selected' : ''}>${escapeHtml(acc.name)}</option>
+            `).join('');
+            select.innerHTML = optionsHtml + `<option value="__ALL__">جميع الحسابات (ملفات منفصلة لكل حساب)</option>`;
+            onExportAccountChange();
+        }
+
+        function onExportAccountChange() {
+            const select = document.getElementById('exportAccountSelect');
+            const ownerInput = document.getElementById('pdfOwnerName');
+            if (!select) return;
+            const val = select.value;
+            if (val === '__ALL__') {
+                if (ownerInput) {
+                    ownerInput.value = '';
+                    ownerInput.placeholder = 'يُؤخذ تلقائياً من كل حساب';
+                }
+            } else {
+                const acc = appData.accounts.find(a => a.id === val) || getActiveAccount();
+                if (ownerInput) ownerInput.value = acc?.owner || acc?.name || 'وليد العيسي';
+            }
+            updateExportPreviewCount();
+        }
+
+        function getSelectedExportTypes() {
+            const selected = [];
+            if (document.getElementById('chkExpWithdrawals')?.checked) selected.push('withdrawals');
+            if (document.getElementById('chkExpWell')?.checked) selected.push('well');
+            if (document.getElementById('chkExpPersonal')?.checked) selected.push('personal');
+            if (document.getElementById('chkExpPersonalApproved')?.checked) selected.push('personal_approved');
+            if (document.getElementById('chkExpWellApproved')?.checked) selected.push('well_approved');
+            if (document.getElementById('chkExpWaleedSaddam')?.checked) selected.push('waleed_saddam');
+            if (document.getElementById('chkExpAll')?.checked) selected.push('all');
+            return selected;
+        }
+
+        function syncExportOwnersSectionVisibility() {
+            const section = document.getElementById('exportOwnersSection');
+            if (!section) return;
+            const needsOwners = Boolean(
+                document.getElementById('chkExpPersonalApproved')?.checked ||
+                document.getElementById('chkExpWellApproved')?.checked ||
+                document.getElementById('chkExpAll')?.checked
+            );
+            section.classList.toggle('ring-2', needsOwners);
+            section.classList.toggle('ring-emerald-500', needsOwners);
+        }
+
+        function updateExportPreviewCount() {
+            const badge = document.getElementById('exportFileCountPreview');
+            if (!badge) return;
+            const selectedTypes = getSelectedExportTypes();
+            const val = document.getElementById('exportAccountSelect')?.value;
+            const accountCount = val === '__ALL__' ? appData.accounts.length : 1;
+            const totalFiles = selectedTypes.length * accountCount;
+            badge.textContent = totalFiles === 1 ? 'ملف واحد (1)' : `${totalFiles} ملفات`;
+        }
+
+        function openExportModal() {
+            populateExportAccountSelect();
+            renderWellOwnersEditors();
+            syncExportOwnersSectionVisibility();
+            document.getElementById('exportModal').classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.add('hidden');
+        }
+
+        function sanitizeFilePart(name) {
+            return String(name || 'حساب').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+        }
+
+        function getReportDataByRange(account = null) {
+            const targetAcc = account || getActiveAccount() || state;
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const inRange = (d) => (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+            const cur = targetAcc.currency || 'ريال';
+            const matchCur = (c) => {
+                const ic = normalizeCurrency(c || cur);
+                if (cur === 'ريال' || cur === 'ر.ي') return ic === 'ريال' || ic === 'ر.ي';
+                return ic === cur;
+            };
+
+            const withdrawals = (targetAcc.withdrawals || []).filter(w => inRange(w.date) && matchCur(w.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const well = (targetAcc.expenses || []).filter(e => e.category === 'well' && inRange(e.date) && matchCur(e.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const personal = (targetAcc.expenses || []).filter(e => e.category === 'personal' && inRange(e.date) && matchCur(e.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const sumW = withdrawals.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumWell = well.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumPersonal = personal.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const remaining = sumW - (sumWell + sumPersonal);
+            const periodText = (fromDate || toDate) ? `من ${fromDate || 'البداية'} إلى ${toDate || 'اليوم'}` : 'جميع السجلات';
+            return { withdrawals, well, personal, sumW, sumWell, sumPersonal, remaining, periodText, currency: cur, accountName: targetAcc.name || 'الحساب' };
+        }
+
+        function buildApprovedSignaturesHtml() {
+            const visibleOwners = getActiveVisibleOwners();
+            const cardsHtml = visibleOwners.length
+                ? visibleOwners.map(o => `
+                    <div style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+                        <div style="font-size:10px;color:#64748b;">${o.index + 1}- مالك البئر</div>
+                        <div style="font-size:11px;font-weight:800;margin:4px 0 28px 0;">${o.name ? escapeHtml(o.name) : '....................'}</div>
+                        <div style="width:110px;margin:0 auto 4px auto;border-bottom:1px dashed #94a3b8;"></div>
+                        <div style="font-size:10px;color:#64748b;">التوقيع</div>
+                    </div>
+                `).join('')
+                : `<div style="flex:1;padding:10px;border:1px dashed #cbd5e1;border-radius:8px;color:#64748b;font-size:11px;">لم يتم تحديد خانات مصادقة لمالكي البئر</div>`;
+
+            return `
+                <div style="margin-top:26px;padding-top:16px;border-top:2px solid #cbd5e1;color:#0f172a;">
+                    <div style="text-align:center;margin-bottom:20px;">
+                        <div style="font-size:12px;font-weight:800;">اسم وتوقيع القائم بالدفع:</div>
+                        <div style="font-size:14px;font-weight:700;color:#0f766e;margin:4px 0 28px 0;">صدام مثنى</div>
+                        <div style="width:160px;margin:0 auto;border-bottom:1px dashed #64748b;"></div>
+                    </div>
+                    <div style="padding-top:12px;border-top:1px solid #e2e8f0;">
+                        <div style="font-size:12px;font-weight:800;text-align:center;margin-bottom:16px;">المصادقة على الكشف من قبل مالكي البئر</div>
+                        <div style="display:flex;gap:12px;text-align:center;">${cardsHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildStandalonePDFHtml(type, account = null) {
+            const targetAcc = account || getActiveAccount() || state;
+            const data = getReportDataByRange(targetAcc);
+            const cur = data.currency;
+            const accName = data.accountName;
+            const genDate = new Date().toLocaleDateString('ar-YE', { year: 'numeric', month: 'long', day: 'numeric' });
+            const preparer = document.getElementById('pdfPreparerName')?.value.trim() || 'صدام';
+            const customOwner = document.getElementById('pdfOwnerName')?.value.trim();
+            const isBatchAll = document.getElementById('exportAccountSelect')?.value === '__ALL__';
+            const owner = (!isBatchAll && customOwner) ? customOwner : (targetAcc.owner || accName);
+
+            let title = `كشف حساب تفصيلي - ${accName}`;
+            let subtitle = `${accName} (بنظر صدام) - حساب المنظومة الشمسية`;
+            let accent = '#0f172a';
+            let bodyHtml = '';
+            let sigHtml = `
+                <div style="margin-top:28px;padding-top:12px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:11px;color:#334155;">
+                    <div>توقيع المستلم: <strong>${escapeHtml(preparer)}</strong></div>
+                    <div>توقيع صاحب المحل: <strong>${escapeHtml(owner)}</strong></div>
+                </div>
+            `;
+
+            const thStyle = 'border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-size:11px;';
+            const tdStyle = 'border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-size:11px;';
+
+            const withdrawalsTable = `
+                <div style="margin-bottom:18px;">
+                    <h3 style="font-size:13px;font-weight:800;color:#0f172a;margin:0 0 8px 0;padding-right:8px;border-right:4px solid #0f172a;">جدول المبالغ المسحوبة من ${escapeHtml(accName)}</h3>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="background:#f1f5f9;">
+                            <th style="${thStyle}">#</th><th style="${thStyle}">التاريخ</th><th style="${thStyle}">المسلّم في المحل</th><th style="${thStyle}">المستلم</th><th style="${thStyle}">العملة</th><th style="${thStyle}">البيان / السند</th><th style="${thStyle}">المبلغ</th>
+                        </tr></thead>
+                        <tbody>${data.withdrawals.length ? data.withdrawals.map((w, i) => `
+                            <tr><td style="${tdStyle}">${i + 1}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(w.date)}</td><td style="${tdStyle}">${escapeHtml(w.giver)}</td><td style="${tdStyle}">${escapeHtml(w.receiver)}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(normalizeCurrency(w.currency || cur))}</td><td style="${tdStyle}">${escapeHtml(w.notes || '-')}</td><td style="${tdStyle}font-weight:700;white-space:nowrap;">${formatNumber(w.amount)}</td></tr>
+                        `).join('') : `<tr><td colspan="7" style="${tdStyle}text-align:center;color:#64748b;">لا توجد مسحوبات في هذه الفترة</td></tr>`}</tbody>
+                        <tfoot><tr style="background:#e2e8f0;font-weight:800;"><td colspan="6" style="${tdStyle}text-align:left;">إجمالي المسحوبات (${cur}):</td><td style="${tdStyle}white-space:nowrap;">${formatNumber(data.sumW)} ${cur}</td></tr></tfoot>
+                    </table>
+                </div>
+            `;
+
+            const wellTable = `
+                <div style="margin-bottom:18px;">
+                    <h3 style="font-size:13px;font-weight:800;color:#065f46;margin:0 0 8px 0;padding-right:8px;border-right:4px solid #059669;">جدول المشتروات المحسوبة ضمن المنظومة / البئر</h3>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="background:#ecfdf5;color:#065f46;">
+                            <th style="${thStyle}">#</th><th style="${thStyle}">التاريخ</th><th style="${thStyle}">العملة</th><th style="${thStyle}">البيان / التفاصيل</th><th style="${thStyle}">السند / ملاحظات</th><th style="${thStyle}">المبلغ</th>
+                        </tr></thead>
+                        <tbody>${data.well.length ? data.well.map((e, i) => `
+                            <tr><td style="${tdStyle}">${i + 1}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(e.date)}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(normalizeCurrency(e.currency || cur))}</td><td style="${tdStyle}">${escapeHtml(e.description)}</td><td style="${tdStyle}">${escapeHtml(e.notes || '-')}</td><td style="${tdStyle}font-weight:700;white-space:nowrap;">${formatNumber(e.amount)}</td></tr>
+                        `).join('') : `<tr><td colspan="6" style="${tdStyle}text-align:center;color:#64748b;">لا توجد مشتروات للبئر في هذه الفترة</td></tr>`}</tbody>
+                        <tfoot><tr style="background:#d1fae5;font-weight:800;color:#065f46;"><td colspan="5" style="${tdStyle}text-align:left;">إجمالي مشتروات المنظومة والبئر (${cur}):</td><td style="${tdStyle}white-space:nowrap;">${formatNumber(data.sumWell)} ${cur}</td></tr></tfoot>
+                    </table>
+                </div>
+            `;
+
+            const personalTable = `
+                <div style="margin-bottom:18px;">
+                    <h3 style="font-size:13px;font-weight:800;color:#92400e;margin:0 0 8px 0;padding-right:8px;border-right:4px solid #d97706;">جدول المواصلات والمصاريف الشخصية</h3>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead><tr style="background:#fffbeb;color:#92400e;">
+                            <th style="${thStyle}">#</th><th style="${thStyle}">التاريخ</th><th style="${thStyle}">العملة</th><th style="${thStyle}">البيان / التفاصيل</th><th style="${thStyle}">السند / ملاحظات</th><th style="${thStyle}">المبلغ</th>
+                        </tr></thead>
+                        <tbody>${data.personal.length ? data.personal.map((e, i) => `
+                            <tr><td style="${tdStyle}">${i + 1}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(e.date)}</td><td style="${tdStyle}white-space:nowrap;">${escapeHtml(normalizeCurrency(e.currency || cur))}</td><td style="${tdStyle}">${escapeHtml(e.description)}</td><td style="${tdStyle}">${escapeHtml(e.notes || '-')}</td><td style="${tdStyle}font-weight:700;white-space:nowrap;">${formatNumber(e.amount)}</td></tr>
+                        `).join('') : `<tr><td colspan="6" style="${tdStyle}text-align:center;color:#64748b;">لا توجد مصاريف شخصية في هذه الفترة</td></tr>`}</tbody>
+                        <tfoot><tr style="background:#fef3c7;font-weight:800;color:#92400e;"><td colspan="5" style="${tdStyle}text-align:left;">إجمالي المصاريف الشخصية (${cur}):</td><td style="${tdStyle}white-space:nowrap;">${formatNumber(data.sumPersonal)} ${cur}</td></tr></tfoot>
+                    </table>
+                </div>
+            `;
+
+            const summaryBoxes = `
+                <div style="display:flex;gap:8px;margin-bottom:16px;">
+                    <div style="flex:1;padding:10px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;text-align:center;"><div style="font-size:10px;color:#475569;font-weight:700;">إجمالي المسحوبات</div><div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:4px;">${formatNumber(data.sumW)} ${cur}</div></div>
+                    <div style="flex:1;padding:10px;border:1px solid #6ee7b7;background:#ecfdf5;border-radius:8px;text-align:center;"><div style="font-size:10px;color:#065f46;font-weight:700;">مشتريات المنظومة</div><div style="font-size:13px;font-weight:800;color:#065f46;margin-top:4px;">${formatNumber(data.sumWell)} ${cur}</div></div>
+                    <div style="flex:1;padding:10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;text-align:center;"><div style="font-size:10px;color:#92400e;font-weight:700;">المصاريف الشخصية</div><div style="font-size:13px;font-weight:800;color:#92400e;margin-top:4px;">${formatNumber(data.sumPersonal)} ${cur}</div></div>
+                    <div style="flex:1;padding:10px;border:1px solid #93c5fd;background:#eff6ff;border-radius:8px;text-align:center;"><div style="font-size:10px;color:#1e40af;font-weight:700;">الرصيد المتبقي</div><div style="font-size:13px;font-weight:800;color:#1e40af;margin-top:4px;">${formatNumber(data.remaining)} ${cur}</div></div>
+                </div>
+            `;
+
+            if (type === 'withdrawals') {
+                title = `كشف حساب المسحوبات - ${escapeHtml(accName)}`;
+                accent = '#0f172a';
+                bodyHtml = withdrawalsTable;
+            } else if (type === 'well') {
+                title = `كشف مشتريات المنظومة / البئر - ${escapeHtml(accName)}`;
+                accent = '#059669';
+                bodyHtml = wellTable;
+            } else if (type === 'personal') {
+                title = `كشف المواصلات والمصاريف الشخصية - ${escapeHtml(accName)}`;
+                accent = '#d97706';
+                bodyHtml = personalTable;
+            } else if (type === 'personal_approved') {
+                title = 'كشف المصروفات الشخصية (ضمن تكاليف المنظومة الشمسية)';
+                subtitle = 'المدفوعه من الاخ صدام احمد ناصر مثنى - وتُحتسب ضمن تكاليف المنظومة';
+                accent = '#047857';
+                bodyHtml = personalTable;
+                sigHtml = buildApprovedSignaturesHtml();
+            } else if (type === 'well_approved') {
+                title = 'تكاليف شراء وتركيب المنضومة الشمسيه';
+                subtitle = 'المدفوعه من الاخ صدام احمد ناصر مثنى';
+                accent = '#047857';
+                bodyHtml = wellTable;
+                sigHtml = buildApprovedSignaturesHtml();
+            } else if (type === 'waleed_saddam') {
+                title = 'كشف حساب مستقل — وليد العيسي وصدام';
+                subtitle = 'بيان شامل للمبالغ المسحوبة والمصروفات العامة والرصيد المتبقي';
+                accent = '#4338ca';
+                bodyHtml = summaryBoxes + withdrawalsTable + wellTable + personalTable;
+            } else {
+                title = `كشف الحساب الشامل - ${escapeHtml(accName)}`;
+                accent = '#1d4ed8';
+                bodyHtml = summaryBoxes + withdrawalsTable + wellTable + personalTable;
+            }
+
+            return `
+                <div style="padding:24px;color:#0f172a;font-family:'Cairo',sans-serif;direction:rtl;background:#ffffff;">
+                    <div style="text-align:center;border-bottom:2px solid ${accent};padding-bottom:12px;margin-bottom:18px;">
+                        <h1 style="font-size:19px;font-weight:800;margin:0;color:${accent};">${title}</h1>
+                        <div style="font-size:12px;font-weight:700;color:#0f766e;margin-top:4px;">${subtitle}</div>
+                        <div style="font-size:11px;color:#475569;margin-top:6px;">
+                            <span>تاريخ التصدير: <strong>${genDate}</strong></span>
+                            &nbsp;&nbsp;|&nbsp;&nbsp;
+                            <span>الفترة: <strong>${data.periodText}</strong></span>
+                            &nbsp;&nbsp;|&nbsp;&nbsp;
+                            <span>العملة: <strong>${cur}</strong></span>
+                        </div>
+                    </div>
+                    ${bodyHtml}
+                    ${sigHtml}
+                </div>
+            `;
+        }
+
+        function getSmartFileName(type, account = null) {
+            const today = new Date().toISOString().split('T')[0];
+            const accPart = sanitizeFilePart((account || getActiveAccount() || state).name);
+            if (type === 'withdrawals') return `كشف_${accPart}_المسحوبات_${today}.pdf`;
+            if (type === 'well') return `كشف_${accPart}_المنظومة_والبئر_${today}.pdf`;
+            if (type === 'personal') return `كشف_${accPart}_مصاريف_شخصية_${today}.pdf`;
+            if (type === 'personal_approved') return `كشف_${accPart}_مصاريف_شخصية_اعتماد_${today}.pdf`;
+            if (type === 'well_approved') return `كشف_${accPart}_المنظومة_اعتماد_مالكي_البئر_${today}.pdf`;
+            if (type === 'waleed_saddam') return `كشف_مستقل_وليد_وصدام_${today}.pdf`;
+            return `كشف_${accPart}_حساب_شامل_${today}.pdf`;
+        }
+
+        async function exportSinglePDF(type, account = null) {
+            if (typeof html2pdf === 'undefined') {
+                showToast('مكتبة PDF غير محملة، جاري فتح الطباعة بدلاً منها', true);
+                document.getElementById('reportSectionFilter').value = type;
+                printReportPDF();
+                return;
+            }
+            const targetAcc = account || getActiveAccount() || state;
+            const container = document.getElementById('pdfRenderContainer');
+            container.innerHTML = buildStandalonePDFHtml(type, targetAcc);
+            const filename = getSmartFileName(type, targetAcc);
+
+            const opt = {
+                margin: [8, 8, 8, 8],
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().set(opt).from(container.firstElementChild).save();
+                showToast(`تم تصدير الملف: ${filename}`);
+            } catch (e) {
+                console.error('PDF export error:', e);
+                showToast('حدث خطأ أثناء تصدير PDF، يمكنك استخدام زر الطباعة', true);
+            } finally {
+                container.innerHTML = '';
+            }
+        }
+
+        async function exportSelectedPDFs() {
+            const selectedTypes = getSelectedExportTypes();
+            if (selectedTypes.length === 0) {
+                showToast('يرجى تحديد كشف واحد على الأقل للتصدير', true);
+                return;
+            }
+
+            const selectedAccountVal = document.getElementById('exportAccountSelect')?.value;
+            const targetAccounts = selectedAccountVal === '__ALL__'
+                ? appData.accounts
+                : [appData.accounts.find(a => a.id === selectedAccountVal) || getActiveAccount()].filter(Boolean);
+
+            const btn = document.getElementById('btnRunBatchExport');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>جاري التصدير...</span>';
+
+            let exportedCount = 0;
+            for (const acc of targetAccounts) {
+                for (const type of selectedTypes) {
+                    await exportSinglePDF(type, acc);
+                    exportedCount++;
+                    await new Promise(r => setTimeout(r, 450));
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-file-arrow-down"></i><span>تصدير الكشوفات المحددة</span>';
+            closeExportModal();
+            showToast(`تم تصدير ${exportedCount} ملفات PDF مستقلة بنجاح`);
+        }
+
+        // ================= النسخ الاحتياطي والاستيراد =================
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_all_accounts_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل النسخة الاحتياطية لجميع الحسابات');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+                        appData = parsed;
+                        ensureOwnersMetadata();
+                        syncStateFromActiveAccount();
+                        renderWellOwnersEditors();
+                        renderReportOwnersGrid();
+                        saveData();
+                        refreshAll();
+                        showToast(`تم استيراد ${appData.accounts.length} حسابات بنجاح`);
+                    } else if (Array.isArray(parsed.withdrawals) || Array.isArray(parsed.expenses)) {
+                        if (Array.isArray(parsed.wellOwners) && parsed.wellOwners.length === 3) {
+                            appData.wellOwners = parsed.wellOwners;
+                            ensureOwnersMetadata();
+                            renderWellOwnersEditors();
+                            renderReportOwnersGrid();
+                        }
+                        const importedAcc = {
+                            id: 'acc-imp-' + Date.now(),
+                            name: 'حساب مستورد',
+                            owner: 'غير محدد',
+                            phone: '',
+                            notes: 'مستورد من نسخة احتياطية',
+                            currency: normalizeCurrency(parsed.currency),
+                            isDemo: false,
+                            withdrawals: (parsed.withdrawals || []).map(w => ({
+                                id: w.id || ('w-' + Date.now() + Math.random()),
+                                date: w.date,
+                                amount: Number(w.amount || 0),
+                                currency: normalizeCurrency(w.currency || parsed.currency),
+                                giver: w.giver || 'وليد العيسي',
+                                receiver: w.receiver || 'صدام',
+                                notes: w.notes || w.desc || '-'
+                            })),
+                            expenses: (parsed.expenses || []).map(x => ({
+                                id: x.id || ('e-' + Date.now() + Math.random()),
+                                date: x.date,
+                                amount: Number(x.amount || 0),
+                                currency: normalizeCurrency(x.currency || parsed.currency),
+                                category: x.category || (x.type === 'solar' ? 'well' : 'personal'),
+                                description: x.description || x.desc || '-',
+                                notes: x.notes || x.voucher || '-'
+                            }))
+                        };
+                        appData.accounts.push(importedAcc);
+                        appData.activeAccountId = importedAcc.id;
+                        syncStateFromActiveAccount();
+                        saveData();
+                        refreshAll();
+                        showToast('تم استيراد البيانات وتحويلها كحساب جديد بنجاح');
+                    } else {
+                        showToast('ملف النسخة الاحتياطية غير صالح', true);
+                    }
+                } catch (err) {
+                    showToast('تعذر قراءة ملف JSON', true);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ================= إرسال كشف الحساب عبر واتساب =================
+        function openWhatsAppModal() {
+            const acc = getActiveAccount();
+            document.getElementById('waPhone').value = acc?.phone || '';
+            updateWhatsAppPreview();
+            document.getElementById('whatsappModal').classList.remove('hidden');
+        }
+
+        function closeWhatsAppModal() {
+            document.getElementById('whatsappModal').classList.add('hidden');
+        }
+
+        function generateWhatsAppMessage() {
+            const acc = getActiveAccount();
+            const type = document.getElementById('waReportType').value;
+            const useFilter = document.getElementById('waIncludeDateFilter').checked;
+            const fromDate = useFilter ? document.getElementById('reportFromDate').value : '';
+            const toDate = useFilter ? document.getElementById('reportToDate').value : '';
+            const inRange = (d) => (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+
+            const withdrawals = (state.withdrawals || []).filter(w => inRange(w.date) && matchesSelectedCurrency(w.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const well = (state.expenses || []).filter(e => e.category === 'well' && inRange(e.date) && matchesSelectedCurrency(e.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            const personal = (state.expenses || []).filter(e => e.category === 'personal' && inRange(e.date) && matchesSelectedCurrency(e.currency)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            const sumW = withdrawals.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumWell = well.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const sumPersonal = personal.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const remaining = sumW - (sumWell + sumPersonal);
+            const cur = state.currency || 'ريال';
+            const period = (fromDate || toDate) ? `من ${fromDate || 'البداية'} إلى ${toDate || 'اليوم'}` : 'جميع السجلات';
+
+            let msg = `📋 *كشف حساب: ${acc?.name || 'الحساب'}*\n📅 الفترة: ${period}\n━━━━━━━━━━━━━━━━\n`;
+            if (type === 'summary' || type === 'all') {
+                msg += `💰 *إجمالي المسحوبات:* ${formatNumber(sumW)} ${cur}\n💧 *مشتروات البئر والمنظومة:* ${formatNumber(sumWell)} ${cur}\n🚗 *مواصلات ومصاريف شخصية:* ${formatNumber(sumPersonal)} ${cur}\n✅ *الرصيد المتبقي:* ${formatNumber(remaining)} ${cur}\n`;
+            }
+            if (type === 'withdrawals' || type === 'all') {
+                msg += `\n🔹 *تفاصيل المسحوبات (${withdrawals.length}):*\n`;
+                if (withdrawals.length === 0) msg += `- لا توجد مسحوبات\n`;
+                withdrawals.forEach((w, i) => { msg += `${i + 1}. ${w.date} | *${formatNumber(w.amount)} ${cur}* | المسلّم: ${w.giver} | المستلم: ${w.receiver}\n`; });
+                if (type === 'withdrawals') msg += `*الإجمالي:* ${formatNumber(sumW)} ${cur}\n`;
+            }
+            if (type === 'well' || type === 'all') {
+                msg += `\n💧 *مشتروات البئر والمنظومة (${well.length}):*\n`;
+                if (well.length === 0) msg += `- لا توجد مشتروات للبئر\n`;
+                well.forEach((e, i) => { msg += `${i + 1}. ${e.date} | *${formatNumber(e.amount)} ${cur}* | ${e.description}\n`; });
+                if (type === 'well') msg += `*الإجمالي:* ${formatNumber(sumWell)} ${cur}\n`;
+            }
+            if (type === 'personal' || type === 'all') {
+                msg += `\n🚗 *المصاريف الشخصية والمواصلات (${personal.length}):*\n`;
+                if (personal.length === 0) msg += `- لا توجد مصاريف شخصية\n`;
+                personal.forEach((e, i) => { msg += `${i + 1}. ${e.date} | *${formatNumber(e.amount)} ${cur}* | ${e.description}\n`; });
+                if (type === 'personal') msg += `*الإجمالي:* ${formatNumber(sumPersonal)} ${cur}\n`;
+            }
+            msg += `━━━━━━━━━━━━━━━━\n_تم الإرسال من النظام المحاسبي المدمج_`;
+            return msg;
+        }
+
+        function updateWhatsAppPreview() {
+            document.getElementById('waMessagePreview').value = generateWhatsAppMessage();
+        }
+
+        function sendViaWhatsApp() {
+            const rawPhone = document.getElementById('waPhone').value.replace(/\D/g, '');
+            const text = document.getElementById('waMessagePreview').value;
+            const url = rawPhone ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+            showToast('جاري فتح واتساب لإرسال الكشف...');
+        }
+
+        function copyWhatsAppText() {
+            const textarea = document.getElementById('waMessagePreview');
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ نص الكشف إلى الحافظة');
+            } catch (e) {
+                showToast('تعذر النسخ التلقائي، يمكنك النسخ يدوياً', true);
+            }
+        }
+
+        // ================= نافذة التأكيد المخصصة =================
+        function openConfirmModal(action, id = null) {
+            pendingConfirmAction = { action, id };
+            const titleEl = document.getElementById('confirmModalTitle');
+            const msgEl = document.getElementById('confirmModalMessage');
+
+            if (action === 'deleteDemo') {
+                titleEl.textContent = 'مسح البيانات التجريبية';
+                msgEl.textContent = 'هل تريد حذف جميع البيانات التجريبية والبدء بسجل فارغ جديد؟';
+            } else if (action === 'deleteWithdrawal') {
+                titleEl.textContent = 'حذف سجل سحب';
+                msgEl.textContent = 'هل أنت متأكد من حذف هذا السحب؟ سيتم تحديث الإجماليات تلقائياً.';
+            } else if (action === 'deleteExpense') {
+                titleEl.textContent = 'حذف سجل مصروف';
+                msgEl.textContent = 'هل أنت متأكد من حذف هذا المصروف؟ سيتم تحديث الإجماليات تلقائياً.';
+            } else if (action === 'deleteAccount') {
+                titleEl.textContent = 'حذف الحساب بالكامل';
+                msgEl.textContent = 'سيتم حذف هذا الحساب وجميع المسحوبات والمصروفات المرتبطة به نهائياً!';
+            }
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        function executeConfirmAction() {
+            if (!pendingConfirmAction) return;
+            const { action, id } = pendingConfirmAction;
+
+            if (action === 'deleteDemo') {
+                state.withdrawals = [];
+                state.expenses = [];
+                state.isDemo = false;
+                showToast('تم مسح البيانات التجريبية بنجاح');
+            } else if (action === 'deleteWithdrawal') {
+                state.withdrawals = state.withdrawals.filter(w => w.id !== id);
+                showToast('تم حذف السحب');
+            } else if (action === 'deleteExpense') {
+                state.expenses = state.expenses.filter(e => e.id !== id);
+                showToast('تم حذف المصروف');
+            } else if (action === 'deleteAccount') {
+                if (appData.accounts.length <= 1) {
+                    showToast('لا يمكن حذف آخر حساب متبقٍ', true);
+                } else {
+                    appData.accounts = appData.accounts.filter(a => a.id !== id);
+                    if (appData.activeAccountId === id) {
+                        appData.activeAccountId = appData.accounts[0].id;
+                        syncStateFromActiveAccount();
+                    }
+                    renderAccountsList();
+                    showToast('تم حذف الحساب بنجاح');
+                }
+            }
+
+            saveData();
+            closeConfirmModal();
+            refreshAll();
+        }
+
+        // ================= الإشعارات والحماية =================
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastText').textContent = msg;
+            icon.className = isError ? 'fa-solid fa-circle-xmark text-red-400' : 'fa-solid fa-circle-check text-emerald-400';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function refreshAll() {
+            renderAccountSelector();
+            updateHeaderAndLabels();
+            updateCurrencyUI();
+            updateDashboardCards();
+            renderWithdrawalsTable();
+            renderExpensesTable();
+            renderReport();
+        }
+
+        document.getElementById('currencySelect').addEventListener('change', function(e) {
+            state.currency = e.target.value;
+            saveData();
+            refreshAll();
+            showToast(`تم تغيير عملة الملخص إلى: ${state.currency}`);
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('wDate').value = today;
+            document.getElementById('eDate').value = today;
+            document.getElementById('wCurrency').value = state.currency || 'ريال';
+            document.getElementById('eCurrency').value = state.currency || 'ريال';
+            refreshAll();
+
+            ['confirmModal', 'exportModal', 'accountModal', 'whatsappModal'].forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (!modal) return;
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                        if (modalId === 'confirmModal') pendingConfirmAction = null;
+                    }
+                });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeConfirmModal();
+                    closeExportModal();
+                    closeAccountModal();
+                    closeWhatsAppModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
